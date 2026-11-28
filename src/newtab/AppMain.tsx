@@ -1,7 +1,7 @@
 // 主内容区（从 App.tsx 抽出）。
 // 引导卡片 + AI 未配置横幅 + 置顶行 + FilterBar + 书签网格 / skeleton。
 
-import { useState, type RefObject } from 'react'
+import { useState } from 'react'
 import { SkeletonCard } from '@/shared/ui/Skeleton'
 import type { Bookmark } from '@/shared/db'
 import { useAiConfiguredState } from '@/shared/lib/aiStatus'
@@ -11,13 +11,16 @@ import {
   LibraryStatusPanel,
   type ContentTypeFilter,
 } from '@/features/bookmarks'
-import { FilterBar } from '@/features/filter'
+import type { GroupActions } from '@/features/groups'
+import { FilterBar, ContentTypeMenu } from '@/features/filter'
 import { ImportGuideCard } from '@/features/onboarding'
 
 interface AppMainProps {
-  filterBarRef: RefObject<HTMLDivElement | null>
-  filterPinned: boolean
-  isEmpty: boolean
+  scopeLabel: string
+  scopeCount: number
+  scoped: boolean
+  groupActions: GroupActions
+  onGroup: (id: string) => void
   allPinned: boolean
   loading: boolean
   dbStatus: 'ok' | 'blocked' | 'error'
@@ -33,9 +36,11 @@ interface AppMainProps {
 }
 
 export function AppMain({
-  filterBarRef,
-  filterPinned,
-  isEmpty,
+  scopeLabel,
+  scopeCount,
+  scoped,
+  groupActions,
+  onGroup,
   allPinned,
   loading,
   dbStatus,
@@ -68,28 +73,23 @@ export function AppMain({
       ) : (
         <>
           <ImportGuideCard />
+          <div className="mb-4 flex min-w-0 items-center justify-between gap-2 pt-4">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <h1 className="truncate text-xl font-medium" title={scopeLabel}>{scopeLabel}</h1>
+              <span className="shrink-0 text-xs text-muted-foreground">{scopeCount} 项</span>
+            </div>
+            <ContentTypeMenu />
+          </div>
           <PinnedRow
             items={pinned}
             onOpen={onOpen}
             onTogglePin={onTogglePin}
             onDelete={onDelete}
+            onGroup={onGroup}
           />
-          {!isEmpty && !allPinned && (
-            <div
-              ref={filterBarRef}
-              style={{
-                opacity: filterPinned ? 0 : 1,
-                transform: filterPinned ? 'translateY(-6px)' : 'translateY(0)',
-                transition: filterPinned
-                  ? 'opacity 120ms cubic-bezier(0.4, 0, 1, 1), transform 120ms cubic-bezier(0.4, 0, 1, 1)'
-                  : 'opacity 200ms cubic-bezier(0.16, 1, 0.3, 1), transform 200ms cubic-bezier(0.16, 1, 0.3, 1)',
-              }}
-            >
-              <FilterBar />
-            </div>
-          )}
+          <FilterBar groupActions={groupActions} />
           {loading ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3.5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3.5">
               {Array.from({ length: 8 }).map((_, i) => (
                 <SkeletonCard key={i} />
               ))}
@@ -100,9 +100,11 @@ export function AppMain({
                 items={visible}
                 loading={loading}
                 isFiltered={filter !== 'all'}
+                scoped={scoped}
                 onOpen={onOpen}
                 onTogglePin={onTogglePin}
                 onDelete={onDelete}
+                onGroup={onGroup}
                 onAddUrl={onAddUrl}
               />
             )

@@ -85,13 +85,11 @@ export function clearAllData(): Promise<void> {
 async function clearAllStores(): Promise<void> {
   const db = await openDB()
   return new Promise((resolve, reject) => {
-    const tables = ['bookmarks', 'pending', 'folders']
-    if (db.objectStoreNames.contains('groups')) tables.push('groups')
-    const t = db.transaction(tables, 'readwrite')
+    const t = db.transaction(['bookmarks', 'pending', 'folders', 'groups'], 'readwrite')
     t.objectStore('bookmarks').clear()
     t.objectStore('pending').clear()
     t.objectStore('folders').clear()
-    if (tables.includes('groups')) t.objectStore('groups').clear()
+    t.objectStore('groups').clear()
     t.onabort = () => reject(t.error)
     t.oncomplete = () => resolve()
     t.onerror = () => reject(t.error)

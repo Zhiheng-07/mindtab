@@ -18,7 +18,7 @@ MindTab 是 Chrome MV3 扩展（React 19 + Vite + TypeScript），单 HTML 入�
 | 样式 / UI | Tailwind CSS v4 · shadcn/ui + Radix UI · Motion 动效 |
 | 状态 | Zustand（每 feature 独立 store） |
 | 本地搜索 | MiniSearch + `Intl.Segmenter('zh')` 分词 |
-| 存储 | IndexedDB（书签/待确认/文件夹）+ chrome.storage.local（设置） |
+| 存储 | IndexedDB（书签/待确认/文件夹/分组）+ chrome.storage.local（设置） |
 | AI | 用户自配置 OpenAI 兼容服务（12 家预设 + 自定义），无中转 |
 | 测试 | Vitest（`tests/`，37 条）+ Puppeteer 冒烟（`scripts/ui-smoke.mjs`） |
 | CI | GitHub Actions：push main / PR 跑 build + lint + test |
@@ -81,7 +81,7 @@ sidebar(lib) / background → `bookmarks/db`；bookmarks(store) → `sidebar/db`
 
 ## 3. 数据层
 
-### IndexedDB（数据库 `mindtab`，版本 3）
+### IndexedDB（数据库 `mindtab`，版本 4）
 
 连接唯一出口 `shared/db/connection.ts`（`openDB` / `tx`），组件禁止直接 `indexedDB.open`。
 
@@ -89,16 +89,18 @@ sidebar(lib) / background → `bookmarks/db`；bookmarks(store) → `sidebar/db`
 |---|---|---|---|
 | `bookmarks` | id | by-url / by-folderId / by-createdAt / by-indexStatus | 正式书签 |
 | `pending` | id | — | 待确认收藏 |
-| `folders` | id | — | 文件夹树（parentId 嵌套） |
+| `folders` | id | by-parentId | 文件夹树（parentId 嵌套） |
+| `groups` | id | — | 自定义分组（独立于文件夹，书签以可选字段 groupIds 关联） |
 
 Schema 迁移在 `onupgradeneeded` 内幂等执行：v1→v2 `isPinned`→`pinnedIn[]` 游标迁移；
-v3 新增 `by-indexStatus` 索引（drain 走索引取待办，不再全表扫）。
+v3 新增 `by-indexStatus` 索引（drain 走索引取待办，不再全表扫）。v4 只新增分组表，不重写原有 v3 数据，见 [ADR-004](adrs/004-unified-home-groups.md)。
 
 ### chrome.storage.local（`shared/storage/keys.ts`）
 
 | key | 内容 |
 |---|---|
 | `mt:aiConfig` | AI 直连配置（provider/apiKey/baseUrl/model），单 key 原子读写 |
+| `mt:homeCard` | 可选首页日期卡（模式、用户选择的本地日期） |
 | `mt:darkMode` | 主题：system / light / dark |
 | `mt:privacyAgreed` / `mt:importGuideShown` / `mt:lastSeenVersion` / `mt:aiGuideShown` | 引导与弹窗状态 |
 | `mt:searchHistory` | 搜索历史（最多 15 条） |

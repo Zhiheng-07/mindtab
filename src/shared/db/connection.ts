@@ -3,10 +3,9 @@
 // 禁止在别处直接调用 indexedDB.open。
 
 const DB_NAME = 'mindtab'
-// The bridge must not trigger the group migration. It can reopen a v4
-// profile for recovery, but users on v3 must still be able to return to v3 code.
-const BRIDGE_BASE_VERSION = 3
-const BRIDGE_RECOVERY_VERSION = 4
+// v4（0.3.0）：新增 groups 表（统一分组）。只加表，不改既有表结构，
+// 因此 0.2.9（兼容版）能直接打开 v4 库，回退不丢数据。
+const DB_VERSION = 4
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
@@ -22,7 +21,7 @@ export function onDBBlocked(fn: () => void): () => void {
 export function openDB(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise
   dbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, BRIDGE_BASE_VERSION)
+    const req = indexedDB.open(DB_NAME, DB_VERSION)
     req.onupgradeneeded = (event) => {
       const db = req.result
       const txn = req.transaction!
@@ -67,6 +66,7 @@ export function openDB(): Promise<IDBDatabase> {
         s.createIndex('by-url', 'url', { unique: false })
         s.createIndex('by-createdAt', 'createdAt', { unique: false })
       }
+      if (!db.objectStoreNames.contains('groups')) db.createObjectStore('groups', { keyPath: 'id' })
       if (!db.objectStoreNames.contains('folders')) {
         const s = db.createObjectStore('folders', { keyPath: 'id' })
         s.createIndex('by-parentId', 'parentId', { unique: false })
@@ -78,29 +78,15 @@ export function openDB(): Promise<IDBDatabase> {
       blockedListeners.forEach((fn) => fn())
     }
     const fail = (error: unknown) => { dbPromise = null; reject(error) }
-    const connect = (db: IDBDatabase) => {
+    req.onsuccess = () => {
+      const db = req.result
       const reset = () => { dbPromise = null }
       db.onversionchange = () => { db.close(); reset() }
       db.onclose = reset
       resolve(db)
     }
-    req.onsuccess = () => connect(req.result)
-    req.onerror = () => {
-      if (req.error?.name !== 'VersionError') return fail(req.error)
-      const recovery = indexedDB.open(DB_NAME)
-      // If the database disappeared between requests, do not create a version-1 shell.
-      recovery.onupgradeneeded = () => recovery.transaction?.abort()
-      recovery.onerror = () => fail(recovery.error)
-      recovery.onsuccess = () => {
-        const db = recovery.result
-        if (db.version !== BRIDGE_RECOVERY_VERSION
-          || !['bookmarks', 'pending', 'folders', 'groups'].every((key) => db.objectStoreNames.contains(key))) {
-          db.close()
-          return fail(new Error('无法打开不受恢复版支持的 MindTab 数据版本'))
-        }
-        connect(db)
-      }
-    }
+    // VersionError = 本机库比当前代码新（装过更高版本后回退）：不降级、不新建空库，交给 UI 显示读取失败
+    req.onerror = () => fail(req.error)
   })
   return dbPromise
 }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDroppable } from '@dnd-kit/core'
 import { AnimatePresence, motion } from 'motion/react'
 import { LottieMenuIcon } from './LottieMenuIcon'
-import { IconPlusSquare, IconDownload, IconTrash2 } from '@/shared/ui/icons'
+import { IconPlus, IconSearch, IconDownload, IconTrash2 } from '@/shared/ui/icons'
 import { ScrollArea } from '@/shared/ui/scroll-area'
 import { Separator } from '@/shared/ui/separator'
 import { useConfirm } from '@/shared/ui/useConfirm'
@@ -16,22 +17,26 @@ import logoDark from '@/assets/logo-dark.svg'
 import logoLight from '@/assets/logo-light.svg'
 import { useImport } from '../hooks/useImport'
 import { describeImportResult } from '../lib/importer'
-import { type Folder } from '@/shared/db'
+import { groupScope, type Folder } from '@/shared/db'
+import { GROUP_LIMIT, type GroupActions } from '@/features/groups'
+import { broadcast, MSG } from '@/shared/messages'
+import { Input } from '@/shared/ui/input'
 import { deleteEmptyFolders } from '../db'
-import { AddFolderModal } from './AddFolderModal'
 import { FolderItem } from './FolderItem'
 import { FolderTreeItem } from './FolderTreeItem'
 import { RenameFolderModal } from './RenameFolderModal'
 
-// 规范 5.6.4：侧导栏宽度 220px
-export const SIDEBAR_WIDTH = 220
+export const SIDEBAR_WIDTH = 248
 
 interface Props {
   open: boolean
   onClose: () => void
+  overlay: boolean
+  groupActions: GroupActions
 }
 
-export function Sidebar({ open, onClose }: Props) {
+export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
+  const groups = useBookmarkStore((s) => s.groups)
   const folders = useBookmarkStore((s) => s.folders)
   const bookmarks = useBookmarkStore((s) => s.bookmarks)
   const activeFolderId = useBookmarkStore((s) => s.activeFolderId)
@@ -43,15 +48,16 @@ export function Sidebar({ open, onClose }: Props) {
 
   const counts = useMemo(() => countByFolder(bookmarks, folders), [bookmarks, folders])
   const fileRef = useRef<HTMLInputElement>(null)
-  const [addOpen, setAddOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const [renameTarget, setRenameTarget] = useState<{ id: string; name: string } | null>(null)
   const confirm = useConfirm()
   const { run, running, progress } = useImport()
 
   const childrenByParent = useMemo(() => {
     const map = new Map<string | null, Folder[]>()
+    const ids = new Set(folders.map((f) => f.id))
     for (const f of folders) {
-      const key = (f.parentId ?? null) as string | null
+      const key = f.parentId && ids.has(f.parentId) && f.parentId !== f.id ? f.parentId : null
       const list = map.get(key) ?? []
       list.push(f)
       map.set(key, list)
@@ -62,21 +68,40 @@ export function Sidebar({ open, onClose }: Props) {
     return map
   }, [folders])
 
-  const topLevel = childrenByParent.get(null) ?? []
-  const childrenOf = (parentId: string): Folder[] =>
-    childrenByParent.get(parentId) ?? []
-  const childCount = (folderId: string): number => counts.byFolder[folderId] ?? 0
+  const term = query.trim().toLocaleLowerCase()
+  const folderMap = new Map(folders.map((f) => [f.id, f]))
+  const matchingFolders = new Set<string>()
+  if (term) {
+    for (const f of folders) {
+      if (!f.name.toLocaleLowerCase().includes(term)) continue
+      for (let cur: Folder | undefined = f; cur && !matchingFolders.has(cur.id); cur = cur.parentId ? folderMap.get(cur.parentId) : undefined) {
+        matchingFolders.add(cur.id)
+      }
+    }
+  }
+  const childrenOf = (id: string | null) => (childrenByParent.get(id) ?? []).filter((f) => !term || matchingFolders.has(f.id))
+  const topLevel = childrenOf(null)
+  const shownGroups = groups.filter((g) => !term || g.name.toLocaleLowerCase().includes(term))
+  const groupCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const b of bookmarks) for (const id of b.groupIds ?? []) counts.set(id, (counts.get(id) ?? 0) + 1)
+    return counts
+  }, [bookmarks])
+  const hasScopes = Boolean(groups.length || folders.length)
 
-  const handlePick = (f: FolderScope) => setActiveFolder(f)
+  const handlePick = (f: FolderScope) => {
+    setActiveFolder(f)
+    if (overlay) onClose()
+  }
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !overlay) return
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !document.querySelector('[role=dialog], [role=alertdialog], [role=menu]')) onClose()
     }
     document.addEventListener('keydown', esc)
     return () => document.removeEventListener('keydown', esc)
-  }, [open, onClose])
+  }, [open, onClose, overlay])
 
   const handleRename = (id: string, oldName: string) => {
     setRenameTarget({ id, name: oldName })
@@ -85,13 +110,14 @@ export function Sidebar({ open, onClose }: Props) {
   const handleDelete = async (id: string, name: string) => {
     const ok = await confirm({
       title: `删除文件夹「${name}」？`,
-      description: '其中的书签会移到「未分类」，子文件夹会被清空。',
+      description: '其中的书签会移到「未分类」，子文件夹会保留并移至上一级。',
       confirmText: '删除',
       danger: true,
     })
     if (!ok) return
     try {
       await removeFolder(id)
+      broadcast({ type: MSG.homeChanged })
       pushToast('success', '已删除', 'sidebar-delete')
     } catch (e) {
       pushToast('error', `删除失败：${(e as Error).message}`, 'sidebar-delete-fail')
@@ -110,12 +136,13 @@ export function Sidebar({ open, onClose }: Props) {
       <AnimatePresence>
         {open && (
           <motion.aside
+            aria-label="分组侧栏"
             key="sidebar"
-            initial={{ x: -SIDEBAR_WIDTH }}
+            initial={false}
             animate={{ x: 0 }}
-            exit={{ x: -SIDEBAR_WIDTH }}
+            exit={{ x: -SIDEBAR_WIDTH, visibility: 'hidden' }}
             transition={{ duration: 0.2, ease: [0, 0, 0.2, 1] }}
-            className="glass glass-border fixed top-0 left-0 bottom-0 z-50 flex flex-col"
+            className="glass-solid glass-border fixed top-0 left-0 bottom-0 z-50 flex flex-col"
             style={{ width: SIDEBAR_WIDTH }}
           >
             {/* Header */}
@@ -144,70 +171,63 @@ export function Sidebar({ open, onClose }: Props) {
               </button>
             </div>
 
-            {/* Folders */}
-            <ScrollArea className="flex-1">
-              <div className="flex flex-col gap-0.5 p-2">
-                <FolderItem
-                  label="全部"
-                  count={counts.all}
-                  active={activeFolderId === 'all'}
-                  onClick={() => handlePick('all')}
-                />
-                <FolderItem
-                  label="未分类"
-                  count={counts.unfiled}
-                  active={activeFolderId === null}
-                  droppable
-                  droppableId="folder:"
-                  onClick={() => handlePick(null)}
-                />
-                {(bookmarks.length > 0 || topLevel.length > 0) && (
-                  <>
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium px-2 mt-3 mb-1">
-                      文件夹
-                    </div>
-                    {topLevel.length === 0 && (
-                      <div className="text-xs text-muted-foreground px-2 py-1.5">
-                        暂无文件夹
-                      </div>
-                    )}
-                  </>
-                )}
-                {topLevel.map((f) => (
-                  <FolderTreeItem
-                    key={f.id}
-                    folder={f}
-                    count={childCount(f.id)}
-                    children={childrenOf(f.id)}
-                    childCount={childCount}
-                    childrenOf={childrenOf}
-                    active={typeof activeFolderId === 'string' ? activeFolderId : null}
-                    onSelect={(id) => handlePick(id)}
-                    onRename={handleRename}
-                    onDelete={handleDelete}
-                  />
-                ))}
+            <div className="flex min-h-9 items-center justify-between px-4">
+              <h2 className="text-sm font-medium">分组</h2>
+              {hasScopes && <CreateGroupButton disabled={groups.length >= GROUP_LIMIT} onClick={() => groupActions.create()} />}
+            </div>
+            {hasScopes && (
+              <div className="relative mb-2 px-4">
+                <IconSearch size={14} className="pointer-events-none absolute left-7 top-2.5 text-muted-foreground" />
+                <Input aria-label="查找分组" placeholder="查找分组" value={query} onChange={(e) => setQuery(e.target.value)} className="h-8 pl-8 text-xs" />
               </div>
+            )}
+            <ScrollArea className="min-h-0 flex-1">
+              <nav aria-label="全部分组" className="flex flex-col gap-0.5 p-2 pt-0">
+                <FolderItem label="全部收藏" count={counts.all} active={activeFolderId === 'all'} onClick={() => handlePick('all')} />
+                {shownGroups.map((g) => (
+                  <FolderItem key={g.id} label={g.name} count={groupCounts.get(g.id) ?? 0} active={activeFolderId === groupScope(g.id)}
+                    droppable droppableId={`side-group:${g.id}`} drop={{ kind: 'group', id: g.id }} withMenu
+                    onClick={() => handlePick(groupScope(g.id))} onRename={() => groupActions.rename(g)} onDelete={() => void groupActions.remove(g)} />
+                ))}
+                {topLevel.map((f) => (
+                  <FolderTreeItem key={f.id} folder={f} counts={counts.byFolder} childrenOf={childrenOf} active={activeFolderId}
+                    onSelect={handlePick} onRename={handleRename} onDelete={handleDelete} query={term} />
+                ))}
+                {(!term && (folders.length > 0 && counts.unfiled > 0 || activeFolderId === null)) && (
+                  <FolderItem label="未分类" count={counts.unfiled} active={activeFolderId === null} droppable droppableId="folder:" onClick={() => handlePick(null)} />
+                )}
+                {term && !shownGroups.length && !topLevel.length && (
+                  <p className="px-2 py-2 text-xs text-muted-foreground">没有匹配的分组</p>
+                )}
+                {!hasScopes && (
+                  <div className="px-2 pt-2 text-xs text-muted-foreground">
+                    <p className="mb-1">还没有分组</p>
+                    <CreateGroupButton onClick={() => groupActions.create()} />
+                  </div>
+                )}
+              </nav>
             </ScrollArea>
 
-            {/* Footer actions */}
-            <div className="flex flex-col gap-0.5 p-2">
-              <FooterAction onClick={() => setAddOpen(true)}>
-                <IconPlusSquare size={14} /> 添加文件夹
-              </FooterAction>
+            {/* Tools remain fixed outside the scrolling list. */}
+            <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
               <FooterAction onClick={() => fileRef.current?.click()} disabled={running}>
                 <IconDownload size={14} />
                 {running
                   ? `导入中… ${progress?.written ?? 0}/${progress?.total ?? '?'}`
                   : '导入书签 HTML'}
               </FooterAction>
-              <FooterAction onClick={async () => {
-                const n = await deleteEmptyFolders()
-                if (n > 0) {
-                  await useBookmarkStore.getState().hydrate()
-                  pushToast('success', `已清理 ${n} 个空文件夹`, 'folder-clean')
-                } else {
-                  pushToast('info', '没有空文件夹', 'folder-clean-none')
+              <FooterAction disabled={running} onClick={async () => {
+                try {
+                  const n = await deleteEmptyFolders()
+                  if (n > 0) {
+                    await useBookmarkStore.getState().hydrate()
+                    broadcast({ type: MSG.homeChanged })
+                    pushToast('success', `已清理 ${n} 个空文件夹`, 'folder-clean')
+                  } else {
+                    pushToast('info', '没有空文件夹', 'folder-clean-none')
+                  }
+                } catch (error) {
+                  pushToast('error', `清理失败：${(error as Error).message}`, 'folder-clean-fail')
                 }
               }}>
                 <IconTrash2 size={14} /> 清理空文件夹
@@ -219,7 +239,7 @@ export function Sidebar({ open, onClose }: Props) {
                 hidden
                 onChange={(e) => {
                   const f = e.target.files?.[0]
-                  if (f) void handleImport(f)
+                  if (f) void handleImport(f).catch((error: Error) => pushToast('error', `导入失败：${error.message}`, 'import-failed'))
                   e.target.value = ''
                 }}
               />
@@ -227,7 +247,6 @@ export function Sidebar({ open, onClose }: Props) {
           </motion.aside>
         )}
       </AnimatePresence>
-      <AddFolderModal open={addOpen} onClose={() => setAddOpen(false)} />
       <RenameFolderModal
         open={renameTarget !== null}
         initial={renameTarget?.name ?? ''}
@@ -236,6 +255,7 @@ export function Sidebar({ open, onClose }: Props) {
           if (!renameTarget) return
           try {
             await renameFolder(renameTarget.id, name)
+            broadcast({ type: MSG.homeChanged })
           } catch (e) {
             pushToast('error', `重命名失败：${(e as Error).message}`, 'folder-rename-fail')
           }
@@ -283,6 +303,16 @@ function FooterAction({
       }}
     >
       {children}
+    </button>
+  )
+}
+
+function CreateGroupButton({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id: 'side-create-group', disabled, data: { scopeDrop: { kind: 'create' } } })
+  return (
+    <button ref={setNodeRef} type="button" onClick={onClick} disabled={disabled}
+      className={`flex h-7 items-center gap-1 rounded px-1.5 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50 ${isOver ? 'ring-1 ring-current' : ''}`}>
+      <IconPlus size={13} /> 新建分组
     </button>
   )
 }

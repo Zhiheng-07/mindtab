@@ -14,9 +14,10 @@ interface Props {
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
+  onGroup: (id: string) => void
 }
 
-export function PinnedRow({ items, onOpen, onTogglePin, onDelete }: Props) {
+export function PinnedRow({ items, onOpen, onTogglePin, onDelete, onGroup }: Props) {
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
 
   if (items.length === 0) return null
@@ -25,6 +26,7 @@ export function PinnedRow({ items, onOpen, onTogglePin, onDelete }: Props) {
   const menuItems: ContextMenuItem[] = target
     ? [
         { key: 'unpin', label: '取消置顶', onSelect: () => onTogglePin(target.id) },
+        { key: 'group', label: '加入或移出分组', onSelect: () => onGroup(target.id) },
         { key: 'del', label: '删除', danger: true, onSelect: () => onDelete(target.id) },
       ]
     : []
@@ -36,7 +38,7 @@ export function PinnedRow({ items, onOpen, onTogglePin, onDelete }: Props) {
           aria-label="置顶书签"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(7, 1fr)',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 78px), 1fr))',
             rowGap: 20,
             columnGap: 12,
             padding: '8px 0 36px',

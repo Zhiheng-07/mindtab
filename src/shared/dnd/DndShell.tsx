@@ -7,11 +7,27 @@ import {
   DndContext,
   DragOverlay,
   closestCenter,
+  pointerWithin,
+  type CollisionDetection,
   type DragStartEvent,
   type DragOverEvent,
   type DragEndEvent,
 } from '@dnd-kit/core'
 import type { useDndHandlers } from './useDndHandlers'
+
+// Only a pointer actually inside a navigation target can change membership.
+const collisionDetection: CollisionDetection = (args) => {
+  const scope = (id: string | number) => {
+    const container = args.droppableContainers.find((d) => d.id === id)
+    return Boolean(container?.data.current?.scopeDrop || String(id).startsWith('folder:'))
+  }
+  const direct = pointerWithin(args)
+  const directScope = direct.filter((hit) => scope(hit.id))
+  if (directScope.length) return directScope
+  if (!direct.length) return []
+  const cardIds = new Set(direct.map((hit) => hit.id))
+  return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((d) => cardIds.has(d.id) && !scope(d.id)) })
+}
 
 type DndHandlers = ReturnType<typeof useDndHandlers>
 
@@ -38,7 +54,7 @@ export function DndShell({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={collisionDetection}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}

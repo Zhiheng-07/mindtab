@@ -3,6 +3,7 @@ import { usePendingStore } from '../store'
 import { useToastStore } from '@/features/toast'
 import { useBookmarkStore } from '@/features/bookmarks'
 import { confirmPending } from '../db'
+import { groupIdOf } from '@/shared/db'
 import { MSG, broadcast } from '@/shared/messages'
 import { PendingCard } from './PendingCard'
 
@@ -19,8 +20,9 @@ export function PendingPanel() {
     try {
       // 归入"当前活动文件夹"。activeFolderId === 'all' 视为未分类。
       const scope = useBookmarkStore.getState().activeFolderId
-      const folderId = scope === 'all' ? null : scope
-      const bookmark = await confirmPending(id, folderId)
+      const groupId = groupIdOf(scope)
+      const folderId = scope === 'all' || groupId ? null : scope
+      const bookmark = await confirmPending(id, folderId, groupId)
       await hydratePending()
       // 本地 hydrate（chrome.runtime.sendMessage 不会回流到当前 newtab）
       await useBookmarkStore.getState().hydrate()

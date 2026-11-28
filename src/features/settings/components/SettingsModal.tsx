@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { clearAllData } from '@/shared/db'
 import { getPendingIndexBookmarks } from '@/features/bookmarks/db'
 import { describeImportResult, exportBookmarksHtml, runImport } from '@/features/sidebar'
+import { HomeCardControls, type useHomeCardSettings } from '@/features/homeCard'
 import { broadcast, MSG } from '@/shared/messages'
 import {
   get as storageGet,
@@ -29,9 +30,10 @@ interface Props {
   onClose: () => void
   /** 打开时自动滚动到 AI 服务区域并聚焦 API Key 输入框 */
   focusAi?: boolean
+  homeCard: ReturnType<typeof useHomeCardSettings>
 }
 
-export function SettingsModal({ open, onClose, focusAi }: Props) {
+export function SettingsModal({ open, onClose, focusAi, homeCard }: Props) {
   const mode = useThemeStore((s) => s.mode)
   const setMode = useThemeStore((s) => s.setMode)
   const pushToast = useToastStore((s) => s.pushToast)
@@ -221,6 +223,7 @@ export function SettingsModal({ open, onClose, focusAi }: Props) {
             }}>
               {/* ── 通用 ── */}
               <Section title="通用">
+                <Row label="首页卡片" hint="日期倒数或北京时间，默认关闭"><HomeCardControls {...homeCard} /></Row>
                 <Row label="深色模式">
                   <Segmented
                     value={mode}

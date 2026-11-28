@@ -16,9 +16,11 @@ interface Props {
   loading: boolean
   /** 'all' 时是真正的空库；其他值时空态意味着"该分类下无内容" */
   isFiltered: boolean
+  scoped: boolean
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
+  onGroup: (id: string) => void
   onAddUrl: () => void
 }
 
@@ -26,9 +28,11 @@ export function BookmarkGrid({
   items,
   loading,
   isFiltered,
+  scoped,
   onOpen,
   onTogglePin,
   onDelete,
+  onGroup,
   onAddUrl,
 }: Props) {
   const [visible, setVisible] = useState(PAGE_SIZE)
@@ -56,7 +60,7 @@ export function BookmarkGrid({
   }, [items.length])
 
   if (!loading && items.length === 0) {
-    return isFiltered ? <FilteredEmpty /> : <EmptyState onAddUrl={onAddUrl} />
+    return isFiltered || scoped ? <FilteredEmpty scoped={scoped && !isFiltered} /> : <EmptyState onAddUrl={onAddUrl} />
   }
 
   const show = items.slice(0, visible)
@@ -81,6 +85,7 @@ export function BookmarkGrid({
               onOpen={onOpen}
               onTogglePin={onTogglePin}
               onDelete={onDelete}
+        onGroup={onGroup}
             />
           ))}
           <AddCard onClick={onAddUrl} />
@@ -96,11 +101,13 @@ function SortableBookmarkCard({
   onOpen,
   onTogglePin,
   onDelete,
+  onGroup,
 }: {
   item: Bookmark
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
+  onGroup: (id: string) => void
 }) {
   const {
     attributes,
@@ -132,6 +139,7 @@ function SortableBookmarkCard({
         onOpen={onOpen}
         onTogglePin={onTogglePin}
         onDelete={onDelete}
+        onGroup={onGroup}
       />
     </div>
   )
@@ -174,7 +182,7 @@ function AddCard({ onClick }: { onClick: () => void }) {
   )
 }
 
-function FilteredEmpty() {
+function FilteredEmpty({ scoped }: { scoped: boolean }) {
   return (
     <div
       style={{
@@ -186,9 +194,9 @@ function FilteredEmpty() {
         color: 'var(--mt-text-muted)',
       }}
     >
-      <div style={{ fontSize: 14 }}>该分类下暂无内容</div>
+      <div style={{ fontSize: 14 }}>{scoped ? '当前分组暂无收藏' : '该类型下暂无内容'}</div>
       <div style={{ fontSize: 12, color: 'var(--mt-text-placeholder)' }}>
-        分类来自 AI 索引；新条目会随索引完成自动归类
+        {scoped ? '从「全部」拖入收藏，或右键选择加入分组。' : '内容类型来自 AI 索引。'}
       </div>
     </div>
   )

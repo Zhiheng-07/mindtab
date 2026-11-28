@@ -13,9 +13,10 @@ interface Props {
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
+  onGroup: (id: string) => void
 }
 
-export function BookmarkCard({ item, onOpen, onTogglePin, onDelete }: Props) {
+export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: Props) {
   const aiConfigured = useAiConfigured()
   const [hovered, setHovered] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
@@ -70,6 +71,7 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete }: Props) {
       label: '置顶',
       onSelect: () => onTogglePin(item.id),
     },
+    { key: 'group', label: '加入或移出分组', onSelect: () => onGroup(item.id) },
     { key: 'del', label: '删除', danger: true, onSelect: () => onDelete(item.id) },
   ]
 

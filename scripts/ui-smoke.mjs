@@ -10,7 +10,7 @@
  */
 
 import puppeteer from 'puppeteer'
-import { mkdirSync, cpSync, rmSync, readFileSync, writeFileSync } from 'fs'
+import { mkdirSync, mkdtempSync, cpSync, rmSync, readFileSync, writeFileSync } from 'fs'
 import path, { dirname } from 'path'
 import { tmpdir } from 'os'
 import { fileURLToPath } from 'url'
@@ -21,8 +21,8 @@ const screenshotDir = path.resolve(__dirname, '..', 'screenshots', 'smoke')
 
 // 测试构建：复制 dist 并把宽域名权限提为必选（跳过 chrome.permissions.request 弹窗，
 // 自动化环境无法点原生授权窗口；生产 manifest 不受影响）
-const dist = path.join(tmpdir(), 'mindtab-smoke-dist')
-rmSync(dist, { recursive: true, force: true })
+const root = mkdtempSync(path.join(tmpdir(), 'mindtab-baseline-smoke-'))
+const dist = path.join(root, 'bundle')
 cpSync(distSrc, dist, { recursive: true })
 const manifest = JSON.parse(readFileSync(path.join(dist, 'manifest.json'), 'utf8'))
 manifest.host_permissions = [...(manifest.host_permissions ?? []), 'https://*/*']
@@ -33,17 +33,18 @@ mkdirSync(screenshotDir, { recursive: true })
 const PASS = (msg) => console.log(`  ✅ ${msg}`)
 const FAIL = (msg) => { console.log(`  ❌ ${msg}`); process.exitCode = 1 }
 
+let browser
 async function main() {
   console.log('🚀 启动 Chrome for Testing...')
-  const browser = await puppeteer.launch({
-    headless: false,
+  browser = await puppeteer.launch({
+    executablePath: process.env.MINDTAB_CHROME || puppeteer.executablePath(),
+    userDataDir: path.join(root, 'profile'),
+    pipe: true,
+    headless: process.env.MINDTAB_HEADFUL !== '1',
+    enableExtensions: [dist],
     args: [
-      `--disable-extensions-except=${dist}`,
-      `--load-extension=${dist}`,
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-features=ChromeWhatsNewUI',
-      '--disable-sync',
+      '--disable-features=ChromeWhatsNewUI', '--disable-sync',
+      '--disable-background-networking', '--disable-component-update', '--host-resolver-rules=MAP * ~NOTFOUND',
     ],
   })
 
@@ -61,12 +62,29 @@ async function main() {
     if (extId) break
     await new Promise((r) => setTimeout(r, 1000))
   }
-  if (!extId) { FAIL('扩展未加载'); await browser.close(); return }
+  if (!extId) { FAIL('扩展未加载'); return }
   PASS(`扩展已加载，ID: ${extId}`)
 
   // 打开新标签页（扩展接管）
   const page = await browser.newPage()
   await page.setViewport({ width: 1280, height: 800 })
+  await page.setRequestInterception(true)
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.hostname === 'openrouter.ai' && url.pathname.endsWith('/models')) {
+      void request.respond({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ data: [
+          { id: 'smoke/alpha', name: 'Alpha' },
+          { id: 'smoke/beta', name: 'Beta' },
+          { id: 'smoke/gamma', name: 'Gamma' },
+        ] }),
+      })
+    } else if (/^https?:$/.test(url.protocol)) void request.abort()
+    else void request.continue()
+  })
   await page.goto(`chrome-extension://${extId}/src/newtab/index.html`, {
     waitUntil: 'load',
     timeout: 20_000,
@@ -293,7 +311,7 @@ async function main() {
     await new Promise((r) => setTimeout(r, 400))
     PASS('已切换到 OpenRouter')
 
-    // 填一个假 Key（OpenRouter /models 不校验）
+    // 填一个假 Key；/models 由测试拦截并回传合成列表。
     await page.evaluate(() => {
       const inputs = [...document.querySelectorAll('input')]
       const keyInput = inputs.find((i) => i.placeholder?.includes('sk-'))
@@ -436,7 +454,7 @@ async function main() {
   ]
   await page.evaluate(async (bookmarks) => {
     const db = await new Promise((res, rej) => {
-      const req = indexedDB.open('mindtab', 3)
+      const req = indexedDB.open('mindtab')
       req.onsuccess = () => res(req.result)
       req.onerror = () => rej(req.error)
     })
@@ -560,11 +578,13 @@ async function main() {
     FAIL('重置标记后未弹出 AI 绑定引导（见 debug-guide-save-fail.png）')
   }
 
-  await browser.close()
   console.log('\n🎉 冒烟测试完成，截图已保存到 screenshots/smoke/')
 }
 
 main().catch((e) => {
   console.error('💥 冒烟测试崩溃:', e)
   process.exitCode = 1
+}).finally(async () => {
+  try { await browser?.close() }
+  finally { rmSync(root, { recursive: true, force: true }) }
 })

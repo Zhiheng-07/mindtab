@@ -13,6 +13,11 @@ import {
 } from '@dnd-kit/core'
 import type { Bookmark } from '@/shared/db'
 
+export type ScopeDrop =
+  | { kind: 'group'; id: string }
+  | { kind: 'folder'; id: string }
+  | { kind: 'create' }
+
 interface DndHandlersInput {
   /** 所有可拖拽书签（用于 dragStart 时按 id 取当前项）*/
   items: Bookmark[]
@@ -22,6 +27,8 @@ interface DndHandlersInput {
   grid: Bookmark[]
   /** 拖到文件夹：folderId 为 null 表示未分类 */
   onMoveToFolder: (id: string, folderId: string | null) => void
+  onScopeDrop: (bookmarkId: string, target: ScopeDrop) => void
+  allowReorder: boolean
   /** 置顶行内排序：传入新顺序的 id 列表 */
   onReorderPinned: (ids: string[]) => void
   /** 网格内排序：传入新顺序的 id 列表（调用方负责切到 manual 排序）*/
@@ -43,6 +50,8 @@ export function useDndHandlers({
   pinned,
   grid,
   onMoveToFolder,
+  onScopeDrop,
+  allowReorder,
   onReorderPinned,
   onReorderGrid,
 }: DndHandlersInput): DndHandlers {
@@ -59,7 +68,7 @@ export function useDndHandlers({
   }
 
   const handleDragOver = (e: DragOverEvent) => {
-    setOverFolder(e.over ? String(e.over.id).startsWith('folder:') : false)
+    setOverFolder(Boolean(e.over?.data.current?.scopeDrop || String(e.over?.id ?? '').startsWith('folder:')))
   }
 
   const handleDragCancel = () => {
@@ -77,12 +86,19 @@ export function useDndHandlers({
     const overId = String(over.id)
     const activeId = String(active.id)
 
+    const scope = over.data.current?.scopeDrop as ScopeDrop | undefined
+    if (scope) {
+      onScopeDrop(activeId, scope)
+      return
+    }
     // 拖到文件夹
     if (overId.startsWith('folder:')) {
       const folderId = overId.slice('folder:'.length) || null
       onMoveToFolder(activeId, folderId)
       return
     }
+
+    if (!allowReorder) return
 
     // 置顶行内排序
     const pinnedIds = pinned.map((b) => b.id)
