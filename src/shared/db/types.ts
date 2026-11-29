@@ -1,5 +1,5 @@
 // MindTab 本地数据库的领域类型
-// 三个对象仓库：bookmarks / pending / folders 共用这里的类型定义。
+// 各对象仓库共用这里的类型定义。
 
 export type IndexStatus = 'indexing' | 'pending' | 'done'
 
@@ -13,6 +13,7 @@ export interface Bookmark {
   tags: string[]
   contentType: string
   folderId: string | null
+  groupIds?: string[]
   pinnedIn: string[]
   createdAt: number
   lastOpenedAt: number
@@ -46,3 +47,14 @@ export function scopeKey(scope: 'all' | null | string): string {
   if (scope === null) return '__unfiled__'
   return scope
 }
+
+
+export interface Group {
+  id: string
+  name: string
+  createdAt: number
+}
+
+export const groupScope = (id: string) => `group:${id}`
+export const groupIdOf = (scope: string | null) =>
+  scope?.startsWith('group:') ? scope.slice('group:'.length) : null

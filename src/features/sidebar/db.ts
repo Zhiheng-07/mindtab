@@ -1,6 +1,7 @@
 // 文件夹表（folders）CRUD。
 // deleteFolder / deleteEmptyFolders 会级联更新 bookmarks，但归属点是文件夹，放这里。
 
+import { withLibraryTreeLock } from '@/shared/db/libraryLock'
 import { openDB, tx } from '@/shared/db/connection'
 import type { Bookmark, Folder } from '@/shared/db/types'
 
@@ -59,53 +60,70 @@ export async function renameFolder(id: string, name: string): Promise<Folder> {
 
 // 清理空文件夹：0 直接书签 + 0 子文件夹 的全部删除。
 // 多轮迭代直到稳定（删掉一层叶子可能让上一层变成新的叶子）。
-export async function deleteEmptyFolders(): Promise<number> {
-  let total = 0
-  for (;;) {
-    const folders = await getAllFolders()
-    const db = await openDB()
-    const usedAsParent = new Set<string>()
-    for (const f of folders) if (f.parentId) usedAsParent.add(f.parentId)
-
-    // 取所有 bookmark 所在 folderId
-    const occupied = await new Promise<Set<string>>((resolve, reject) => {
-      const set = new Set<string>()
-      const req = db
-        .transaction('bookmarks', 'readonly')
-        .objectStore('bookmarks')
-        .openCursor()
-      req.onsuccess = () => {
-        const c = req.result
-        if (!c) return resolve(set)
-        const fId = (c.value as Bookmark).folderId
-        if (fId) set.add(fId)
-        c.continue()
-      }
-      req.onerror = () => reject(req.error)
-    })
-
-    const toRemove = folders.filter(
-      (f) => !usedAsParent.has(f.id) && !occupied.has(f.id),
-    )
-    if (toRemove.length === 0) break
-    await new Promise<void>((resolve, reject) => {
-      const t = db.transaction('folders', 'readwrite')
-      const s = t.objectStore('folders')
-      for (const f of toRemove) s.delete(f.id)
-      t.oncomplete = () => resolve()
-      t.onerror = () => reject(t.error)
-    })
-    total += toRemove.length
-  }
-  return total
+export function deleteEmptyFolders(): Promise<number> {
+  return withLibraryTreeLock(pruneEmptyFoldersWhileLocked)
 }
 
-// 删文件夹：同时把里面的 bookmark.folderId 置 null（未分类）
-export async function deleteFolder(id: string): Promise<void> {
+/** Only call under the shared tree lock. This avoids nested lock acquisition from import. */
+export async function pruneEmptyFoldersWhileLocked(): Promise<number> {
   const db = await openDB()
   return new Promise((resolve, reject) => {
     const t = db.transaction(['folders', 'bookmarks'], 'readwrite')
-    t.objectStore('folders').delete(id)
+    const folders = t.objectStore('folders')
+    const fReq = folders.getAll()
+    const bReq = t.objectStore('bookmarks').getAll()
+    let total = 0
+    const prune = () => {
+      if (fReq.readyState !== 'done' || bReq.readyState !== 'done') return
+      const list = fReq.result as Folder[]
+      const byId = new Map(list.map((f) => [f.id, f]))
+      const keep = new Set<string>()
+      for (const b of bReq.result as Bookmark[]) {
+        let id = b.folderId
+        while (id && !keep.has(id)) {
+          keep.add(id)
+          id = byId.get(id)?.parentId ?? null
+        }
+      }
+      for (const folder of list) {
+        if (keep.has(folder.id)) continue
+        folders.delete(folder.id)
+        total++
+      }
+    }
+    fReq.onsuccess = prune
+    bReq.onsuccess = prune
+    t.oncomplete = () => resolve(total)
+    t.onabort = () => reject(t.error)
+  })
+}
+
+// 删文件夹：同时把里面的 bookmark.folderId 置 null（未分类）
+export function deleteFolder(id: string): Promise<void> {
+  return withLibraryTreeLock(() => deleteFolderWhileLocked(id))
+}
+
+async function deleteFolderWhileLocked(id: string): Promise<void> {
+  const db = await openDB()
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(['folders', 'bookmarks'], 'readwrite')
+    const folders = t.objectStore('folders')
+    const target = folders.get(id)
+    target.onsuccess = () => {
+      const original = target.result as Folder | undefined
+      if (!original) return
+      const children = folders.index('by-parentId').openCursor(IDBKeyRange.only(id))
+      children.onsuccess = () => {
+        const cursor = children.result
+        if (!cursor) {
+          folders.delete(id)
+          return
+        }
+        const child = cursor.value as Folder
+        cursor.update({ ...child, parentId: child.id === original.parentId ? null : original.parentId })
+        cursor.continue()
+      }
+    }
     const bs = t.objectStore('bookmarks')
     const idx = bs.index('by-folderId')
     const cursorReq = idx.openCursor(IDBKeyRange.only(id))
@@ -117,6 +135,6 @@ export async function deleteFolder(id: string): Promise<void> {
       c.continue()
     }
     t.oncomplete = () => resolve()
-    t.onerror = () => reject(t.error)
+    t.onabort = () => reject(t.error)
   })
 }

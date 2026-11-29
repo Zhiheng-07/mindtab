@@ -3,6 +3,7 @@
 // - findByUrl / clearAllData 跨表，无单一 feature 归属。
 // confirmPending（pending → bookmark）属于 pending 生命周期，放在 features/pending/db.ts。
 
+import { withLibraryTreeLock } from './libraryLock'
 import { openDB } from './connection'
 import type { Bookmark, PendingBookmark } from './types'
 
@@ -75,13 +76,21 @@ export async function findByUrl(
 
 // ───── 全量清空（设置 → 清空所有数据）─────
 
-export async function clearAllData(): Promise<void> {
+export function clearAllData(): Promise<void> {
+  return withLibraryTreeLock(clearAllStores)
+}
+
+async function clearAllStores(): Promise<void> {
   const db = await openDB()
   return new Promise((resolve, reject) => {
-    const t = db.transaction(['bookmarks', 'pending', 'folders'], 'readwrite')
+    const tables = ['bookmarks', 'pending', 'folders']
+    if (db.objectStoreNames.contains('groups')) tables.push('groups')
+    const t = db.transaction(tables, 'readwrite')
     t.objectStore('bookmarks').clear()
     t.objectStore('pending').clear()
     t.objectStore('folders').clear()
+    if (tables.includes('groups')) t.objectStore('groups').clear()
+    t.onabort = () => reject(t.error)
     t.oncomplete = () => resolve()
     t.onerror = () => reject(t.error)
   })

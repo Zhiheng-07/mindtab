@@ -14,6 +14,7 @@ export function useImport() {
     try {
       const final = await runImport(html, { onProgress: setProgress })
       await useBookmarkStore.getState().hydrate()
+      if (final.written > 0 || final.reassigned > 0) broadcast({ type: MSG.homeChanged })
       // 导入完成 → 立即通知 SW 开始批量索引，不等 30s alarm
       if (final.written > 0) {
         broadcast({ type: MSG.triggerDrain })

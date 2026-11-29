@@ -1,8 +1,7 @@
 import { create } from 'zustand'
-import { type Bookmark, type Folder, scopeKey } from '@/shared/db'
+import { type Bookmark, type Folder, type Group, scopeKey, groupIdOf } from '@/shared/db'
 import {
   deleteBookmark as dbDeleteBookmark,
-  getAllBookmarks,
   moveBookmark as dbMoveBookmark,
   reorderBookmarks as dbReorder,
   togglePin as dbTogglePin,
@@ -14,6 +13,7 @@ import {
   getAllFolders,
   renameFolder as dbRenameFolder,
 } from '@/features/sidebar/db'
+import { readHomeData } from '@/features/groups/db'
 import { MSG, type Message } from '@/shared/messages'
 
 export type ContentTypeFilter = 'all' | '文章' | '视频' | '工具' | '文档' | '其他'
@@ -24,6 +24,7 @@ export type FolderScope = 'all' | null | string
 interface BookmarkState {
   bookmarks: Bookmark[]
   folders: Folder[]
+  groups: Group[]
   loading: boolean
   filter: ContentTypeFilter
   sort: SortKey
@@ -46,9 +47,12 @@ interface BookmarkState {
   removeFolder: (id: string) => Promise<void>
 }
 
+let hydrateSeq = 0
+
 export const useBookmarkStore = create<BookmarkState>((set, get) => ({
   bookmarks: [],
   folders: [],
+  groups: [],
   loading: true,
   filter: 'all',
   sort: 'recent',
@@ -58,8 +62,16 @@ export const useBookmarkStore = create<BookmarkState>((set, get) => ({
     // 仅首次加载显示 skeleton；后续 re-hydrate 静默更新数据，避免闪动
     const isInitial = get().bookmarks.length === 0 && get().loading
     if (isInitial) set({ loading: true })
-    const [list, folders] = await Promise.all([getAllBookmarks(), getAllFolders()])
-    set({ bookmarks: list, folders, loading: false })
+    const seq = ++hydrateSeq
+    const data = await readHomeData()
+    if (seq !== hydrateSeq) return
+    set((s) => {
+      const scope = s.activeFolderId
+      const groupId = groupIdOf(scope)
+      const valid = scope === 'all' || scope === null
+        || (groupId ? data.groups.some((g) => g.id === groupId) : data.folders.some((f) => f.id === scope))
+      return { ...data, loading: false, ...(valid ? {} : { activeFolderId: 'all' as const, filter: 'all' as const }) }
+    })
   },
 
   hydrateFolders: async () => {
@@ -69,7 +81,7 @@ export const useBookmarkStore = create<BookmarkState>((set, get) => ({
 
   setFilter: (f) => set({ filter: f }),
   setSort: (s) => set({ sort: s }),
-  setActiveFolder: (f) => set({ activeFolderId: f }),
+  setActiveFolder: (f) => set((s) => s.activeFolderId === f ? s : { activeFolderId: f, filter: 'all' }),
 
   remove: async (id) => {
     await dbDeleteBookmark(id)
@@ -117,11 +129,7 @@ export const useBookmarkStore = create<BookmarkState>((set, get) => ({
 
   removeFolder: async (id) => {
     await dbDeleteFolder(id)
-    set((s) => ({
-      folders: s.folders.filter((x) => x.id !== id),
-      bookmarks: s.bookmarks.map((b) => (b.folderId === id ? { ...b, folderId: null } : b)),
-      activeFolderId: s.activeFolderId === id ? 'all' : s.activeFolderId,
-    }))
+    await get().hydrate()
   },
 }))
 
@@ -135,6 +143,10 @@ export function subscribeBookmarkMessages(): void {
   subscribed = true
   chrome.runtime.onMessage.addListener((msg: Message) => {
     if (!msg || typeof msg !== 'object') return
+    if (msg.type === MSG.homeChanged || msg.type === MSG.libraryCleared) {
+      void useBookmarkStore.getState().hydrate()
+      return
+    }
     if (msg.type === MSG.bookmarkAdded || msg.type === MSG.bookmarkChanged) {
       // debounce: 300ms 内多条消息只触发一次 hydrate，避免批量索引时连续重渲染
       if (hydrateTimer) clearTimeout(hydrateTimer)

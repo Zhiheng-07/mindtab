@@ -2,11 +2,11 @@
 // useImport hook 和 SettingsPage 都复用这里。
 
 import { faviconUrl } from '@/shared/lib/favicon'
-import { findByUrl, type Bookmark, type Folder } from '@/shared/db'
+import { findByUrl, withLibraryTreeLock, type Bookmark, type Folder } from '@/shared/db'
 import { addBookmark, updateBookmark } from '@/features/bookmarks/db'
 import {
   addFolder,
-  deleteEmptyFolders,
+  pruneEmptyFoldersWhileLocked,
   findFolderByNameUnderParent,
   getAllFolders,
 } from '../db'
@@ -27,10 +27,14 @@ export interface ImportOptions {
   onProgress?: (p: ImportProgress) => void
 }
 
-export async function runImport(
+export function runImport(
   html: string,
   opts: ImportOptions = {},
 ): Promise<ImportProgress> {
+  return withLibraryTreeLock(() => importWhileLocked(html, opts))
+}
+
+async function importWhileLocked(html: string, opts: ImportOptions): Promise<ImportProgress> {
   const items = parseBookmarkHtml(html).slice(0, MAX_ITEMS)
   let written = 0
   let reassigned = 0
@@ -51,7 +55,7 @@ export async function runImport(
 
   const ensureFolderPath = async (path: string[]): Promise<Folder | null> => {
     if (path.length === 0) return null
-    const key = path.join('')
+    const key = JSON.stringify(path)
     const cached = byPath.get(key)
     if (cached) return cached
     const parent =
@@ -116,7 +120,7 @@ export async function runImport(
     }
   }
 
-  await deleteEmptyFolders()
+  await pruneEmptyFoldersWhileLocked()
 
   const final: ImportProgress = {
     total: items.length,

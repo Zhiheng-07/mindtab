@@ -3,6 +3,7 @@ import { searchBookmarks, type SearchCandidate } from '@/shared/lib/api'
 import { AiNotConfiguredError } from '@/shared/lib/aiClient'
 import { isAiConfigured } from '@/shared/lib/aiProvider'
 import { type Bookmark } from '@/shared/db'
+import { MSG, type Message } from '@/shared/messages'
 import { getAllBookmarks } from '@/features/bookmarks/db'
 import { getSearchHistory, pushSearchHistory } from '../storage'
 import {
@@ -105,6 +106,7 @@ export function useSearch(): UseSearchReturn {
 
   // 并发守卫：previewLocal / search / reset 都会推进 seq，旧的异步结果静默丢弃
   const seqRef = useRef(0)
+  const cacheEpoch = useRef(0)
   const indexRef = useRef<IndexCache | null>(null)
   // 最近一次搜索/预览的查询词，供 noteResultOpened 记 adaptive
   const lastQueryRef = useRef('')
@@ -127,6 +129,7 @@ export function useSearch(): UseSearchReturn {
   const ensureIndex = useCallback(async (): Promise<IndexCache> => {
     const cached = indexRef.current
     if (cached && Date.now() - cached.builtAt < INDEX_TTL) return cached
+    const epoch = cacheEpoch.current
     const [bookmarks, frecency, adaptive] = await Promise.all([
       getAllBookmarks(),
       getFrecencyScores(),
@@ -139,7 +142,7 @@ export function useSearch(): UseSearchReturn {
       frecency,
       adaptive,
     }
-    indexRef.current = built
+    if (epoch === cacheEpoch.current) indexRef.current = built
     return built
   }, [])
 
@@ -162,6 +165,17 @@ export function useSearch(): UseSearchReturn {
     setHasQueried(false)
     setDegradedReason(null)
   }, [])
+
+  useEffect(() => {
+    const invalidate = (msg: Message) => {
+      if (msg?.type !== MSG.libraryCleared) return
+      cacheEpoch.current++
+      indexRef.current = null
+      reset()
+    }
+    chrome.runtime.onMessage.addListener(invalidate)
+    return () => chrome.runtime.onMessage.removeListener(invalidate)
+  }, [reset])
 
   const previewLocal = useCallback(
     (rawQuery: string) => {
