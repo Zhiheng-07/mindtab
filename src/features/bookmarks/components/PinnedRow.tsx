@@ -9,12 +9,14 @@ import type { Bookmark } from '@/shared/db'
 import { ContextMenu, type ContextMenuItem } from '@/shared/ui/ContextMenu'
 import { Favicon } from '@/shared/ui/Favicon'
 
+import { BookmarkGroupButton } from './BookmarkGroupButton'
+
 interface Props {
   items: Bookmark[]
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
-  onGroup: (id: string) => void
+  onGroup: (id: string, trigger?: HTMLButtonElement) => void
 }
 
 export function PinnedRow({ items, onOpen, onTogglePin, onDelete, onGroup }: Props) {
@@ -50,6 +52,7 @@ export function PinnedRow({ items, onOpen, onTogglePin, onDelete, onGroup }: Pro
               key={b.id}
               item={b}
               onOpen={() => onOpen(b)}
+              onGroup={(trigger) => onGroup(b.id, trigger)}
               onContext={(x, y) => setMenu({ id: b.id, x, y })}
             />
           ))}
@@ -72,10 +75,12 @@ function SortablePinnedItem({
   item,
   onOpen,
   onContext,
+  onGroup,
 }: {
   item: Bookmark
   onOpen: () => void
   onContext: (x: number, y: number) => void
+  onGroup: (trigger: HTMLButtonElement) => void
 }) {
   const {
     attributes,
@@ -92,66 +97,71 @@ function SortablePinnedItem({
   const [hovered, setHovered] = useState(false)
 
   return (
-    <button
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      onClick={onOpen}
-      onContextMenu={(e) => {
-        e.preventDefault()
-        onContext(e.clientX, e.clientY)
-      }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      title={item.title}
+    <div className="group/bookmark relative" ref={setNodeRef}
       style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 8,
-        width: 72,
-        background: 'transparent',
-        border: 'none',
-        cursor: 'pointer',
-        padding: 0,
         transform: CSS.Translate.toString(transform),
         transition: transition ?? undefined,
         opacity: isDragging ? 0 : 1,
         zIndex: isDragging ? 10 : undefined,
-      }}
-    >
-      <span
+      }}>
+      <button
+        {...attributes}
+        {...listeners}
+        onClick={onOpen}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          onContext(e.clientX, e.clientY)
+        }}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        title={item.title}
         style={{
-          border: '1px solid var(--mt-border)',
-          width: 48,
-          height: 48,
-          borderRadius: 'var(--mt-radius-pill)',
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-          color: 'var(--mt-text-muted)',
-          fontWeight: 500,
-          background: hovered ? 'var(--mt-glass-bg-hover)' : 'var(--mt-glass-bg)',
-          backdropFilter: 'var(--mt-glass-blur)',
-          borderColor: hovered ? 'var(--mt-pinned-border-hover)' : undefined,
-          transition: 'background 280ms cubic-bezier(0.4, 0, 0.2, 1), border-color 280ms cubic-bezier(0.4, 0, 0.2, 1)',
+          gap: 8,
+          width: 72,
+          background: 'transparent',
+          border: 'none',
+          cursor: 'pointer',
+          padding: 0,
         }}
       >
-        <Favicon src={item.favicon} domain={item.domain} title={item.title} size={30} rounded />
-      </span>
-      <span
-        style={{
-          fontSize: 12,
-          color: 'var(--mt-text-secondary)',
-          maxWidth: 72,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {item.title || item.domain}
-      </span>
-    </button>
+        <span
+          style={{
+            border: '1px solid var(--mt-border)',
+            width: 48,
+            height: 48,
+            borderRadius: 'var(--mt-radius-pill)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            color: 'var(--mt-text-muted)',
+            fontWeight: 500,
+            background: hovered ? 'var(--mt-glass-bg-hover)' : 'var(--mt-glass-bg)',
+            backdropFilter: 'var(--mt-glass-blur)',
+            borderColor: hovered ? 'var(--mt-pinned-border-hover)' : undefined,
+            transition: 'background 280ms cubic-bezier(0.4, 0, 0.2, 1), border-color 280ms cubic-bezier(0.4, 0, 0.2, 1)',
+          }}
+        >
+          <Favicon src={item.favicon} domain={item.domain} title={item.title} size={30} rounded />
+        </span>
+        <span
+          style={{
+            fontSize: 12,
+            color: 'var(--mt-text-secondary)',
+            maxWidth: 72,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {item.title || item.domain}
+        </span>
+      </button>
+      <BookmarkGroupButton title={item.title || item.domain} onSelect={onGroup}
+        className="absolute -top-1 -right-1" />
+    </div>
   )
 }

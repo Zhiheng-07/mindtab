@@ -37,7 +37,7 @@ let browser
 async function main() {
   console.log('🚀 启动 Chrome for Testing...')
   browser = await puppeteer.launch({
-    executablePath: process.env.MINDTAB_CHROME || puppeteer.executablePath(),
+    executablePath: process.env.MINDTAB_CHROME || await puppeteer.executablePath(),
     userDataDir: path.join(root, 'profile'),
     pipe: true,
     headless: process.env.MINDTAB_HEADFUL !== '1',

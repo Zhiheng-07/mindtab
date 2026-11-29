@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { groupScope, type Group } from '@/shared/db'
 import { broadcast, MSG } from '@/shared/messages'
 import { useBookmarkStore } from '@/features/bookmarks'
@@ -10,6 +10,10 @@ type DialogState = { type: 'create' | 'assign'; bookmarkId?: string } | { type: 
 
 export function useGroupActions() {
   const [dialog, setDialog] = useState<DialogState | null>(null)
+  const focusOrigin = useRef<HTMLElement | null>(null)
+  const rememberFocus = (trigger?: HTMLElement) => {
+    if (!dialog) focusOrigin.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+  }
   const confirm = useConfirm()
   const toast = useToastStore((s) => s.pushToast)
   const refresh = async () => {
@@ -25,9 +29,17 @@ export function useGroupActions() {
   return {
     dialog,
     close: () => setDialog(null),
-    create: (bookmarkId?: string) => setDialog({ type: 'create', bookmarkId }),
-    assign: (bookmarkId: string) => setDialog({ type: 'assign', bookmarkId }),
-    rename: (group: Group) => setDialog({ type: 'rename', group }),
+    restoreFocus: () => {
+      const origin = focusOrigin.current
+      focusOrigin.current = null
+      if (origin?.isConnected && origin !== document.body) origin.focus({ preventScroll: true })
+      if (!origin || origin === document.body || document.activeElement !== origin) {
+        document.querySelector<HTMLElement>('[data-group-focus-fallback]')?.focus({ preventScroll: true })
+      }
+    },
+    create: (bookmarkId?: string) => { rememberFocus(); setDialog({ type: 'create', bookmarkId }) },
+    assign: (bookmarkId: string, trigger?: HTMLButtonElement) => { rememberFocus(trigger); setDialog({ type: 'assign', bookmarkId }) },
+    rename: (group: Group) => { rememberFocus(); setDialog({ type: 'rename', group }) },
     remove: async (group: Group) => {
       if (!await confirm({
         title: `解散分组「${group.name}」？`,

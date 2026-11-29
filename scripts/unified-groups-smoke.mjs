@@ -10,7 +10,7 @@ const root = await mkdtemp(join(tmpdir(), 'mindtab-groups-smoke-'))
 const dist = join(root, 'bundle')
 const candidate = resolve(dirname(fileURLToPath(import.meta.url)), '../dist')
 const baseline = process.argv[2] ? resolve(process.argv[2]) : undefined
-const chrome = process.env.MINDTAB_CHROME || puppeteer.executablePath()
+const chrome = process.env.MINDTAB_CHROME || await puppeteer.executablePath()
 const seed = (() => {
   const stamp = 1760000000000
   const folders = [
@@ -211,6 +211,54 @@ try {
   assert.deepEqual((await openDb(page)).bookmarks, before.bookmarks)
   console.log('PASS: sidebar/quick sync, two distinct drag targets, drag-create, right-click and original records/order unchanged')
 
+  // Tab from the sortable card to the app's focusable grouping action.
+  const alphaGroup = 'article button[aria-label="管理分组：Zebra Alpha"]'
+  await page.$eval(alphaGroup, (button) => button.closest('article').querySelector('button:not([aria-haspopup])').focus())
+  await page.keyboard.press('Tab')
+  assert(await page.$eval(alphaGroup, (button) => document.activeElement === button))
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[role=dialog] button[aria-pressed=true]')
+  await page.keyboard.press('Escape')
+  await page.waitForFunction((selector) => document.activeElement === document.querySelector(selector), {}, alphaGroup)
+  assert.deepEqual(await openDb(page), before)
+  await page.keyboard.press('Space')
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-pressed') === 'true')
+  await page.keyboard.press('Space')
+  await until(async () => (await openDb(page)).bookmarks.find((b) => b.id === 'sample-0').groupIds.length === 0)
+  await page.waitForSelector(alphaGroup, { hidden: true })
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => document.activeElement?.matches('h1[data-group-focus-fallback]'))
+  assert.equal(await page.$eval('h1', (h) => h.textContent), '设计参考')
+  await all()
+  await drag(page, card(page, 'Zebra Alpha'), side('设计参考'))
+  await until(async () => (await openDb(page)).bookmarks.find((b) => b.id === 'sample-0').groupIds.length === 1)
+  assert.deepEqual(await openDb(page), before)
+
+  // Exercise actual touch tap and verify it doesn't open the bookmarked URL.
+  const touch = await openPage(url, 768)
+  await touch.setViewport({ width: 768, height: 880, hasTouch: true })
+  await touch.reload()
+  await heading(touch, '全部收藏')
+  const pinnedGroup = '[aria-label="置顶书签"] button[aria-label="管理分组：Bookmark 13"]'
+  await touch.waitForFunction((s) => matchMedia('(any-pointer:coarse)').matches && getComputedStyle(document.querySelector(s)).opacity === '1', {}, pinnedGroup)
+  const openTabsBefore = (await browser.pages()).length
+  await touch.tap(pinnedGroup)
+  await byText(touch, '[role=dialog] h2', '加入或移出分组').wait()
+  const touchDialogGroup = await textElement(touch, '[role=dialog] button', '拖入新组', 'starts').waitHandle()
+  await touchDialogGroup.tap()
+  const pinnedBefore = before.bookmarks.find((b) => b.id === 'sample-13')
+  const touchGroup = before.groups.find((g) => g.name === '拖入新组')
+  await until(async () => (await openDb(touch)).bookmarks.find((b) => b.id === pinnedBefore.id).groupIds?.includes(touchGroup.id))
+  const pinnedAfter = (await openDb(touch)).bookmarks.find((b) => b.id === pinnedBefore.id)
+  assert.deepEqual(pinnedAfter, { ...pinnedBefore, groupIds: [touchGroup.id] })
+  assert.equal((await browser.pages()).length, openTabsBefore)
+  assert.equal(touch.url(), url)
+  await touchDialogGroup.tap()
+  await until(async () => (await openDb(touch)).bookmarks.find((b) => b.id === pinnedBefore.id).groupIds.length === 0)
+  await touch.close()
+  await page.bringToFront()
+  console.log('PASS: keyboard Enter/Space, Escape and focus recovery; touch on pinned group control without navigation')
+
   for (let n = 3; n <= 6; n++) {
     await page.locator('button[aria-label="添加分组"]').click()
     await createNamed(page, `候选组 ${n}`)
@@ -343,6 +391,22 @@ try {
     await page.waitForSelector('[aria-label="待确认收藏面板"]', { hidden: true })
     await page.screenshot({ path: screenshot })
   }
+  // Test the UI cap without creating dozens of fixture groups through dialogs.
+  const partial = await openDb(page)
+  const moreGroups = Array.from({ length: 50 - partial.groups.length }, (_, i) => ({
+    id: `capacity-${i}`, name: `容量测试 ${i}`, createdAt: 1760000000000 + i,
+  }))
+  await openDb(page, true, { groups: moreGroups })
+  await page.reload()
+  await page.waitForSelector('button[aria-label="添加分组"]:disabled')
+  const gammaGroup = 'article button[aria-label="管理分组：Zebra Gamma"]'
+  await page.$eval(gammaGroup, (button) => button.focus())
+  await page.keyboard.press('Enter')
+  await byText(page, '[role=dialog] button:disabled', '新建分组').wait()
+  await page.keyboard.press('Escape')
+  assert.equal((await openDb(page)).groups.length, 50)
+  console.log('PASS: both creation entry points correctly disable at 50 groups')
+
   await peer.bringToFront()
   inspectedPage = peer
   await peer.locator('button[aria-label="设置"]').click()

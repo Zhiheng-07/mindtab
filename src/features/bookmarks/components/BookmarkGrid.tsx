@@ -20,7 +20,7 @@ interface Props {
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
-  onGroup: (id: string) => void
+  onGroup: (id: string, trigger?: HTMLButtonElement) => void
   onAddUrl: () => void
 }
 
@@ -85,7 +85,7 @@ export function BookmarkGrid({
               onOpen={onOpen}
               onTogglePin={onTogglePin}
               onDelete={onDelete}
-        onGroup={onGroup}
+              onGroup={onGroup}
             />
           ))}
           <AddCard onClick={onAddUrl} />
@@ -107,10 +107,9 @@ function SortableBookmarkCard({
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
-  onGroup: (id: string) => void
+  onGroup: (id: string, trigger?: HTMLButtonElement) => void
 }) {
   const {
-    attributes,
     listeners,
     setNodeRef,
     transform,
@@ -124,7 +123,6 @@ function SortableBookmarkCard({
   return (
     <div
       ref={setNodeRef}
-      {...attributes}
       {...listeners}
       style={{
         transform: CSS.Translate.toString(transform),
@@ -196,7 +194,7 @@ function FilteredEmpty({ scoped }: { scoped: boolean }) {
     >
       <div style={{ fontSize: 14 }}>{scoped ? '当前分组暂无收藏' : '该类型下暂无内容'}</div>
       <div style={{ fontSize: 12, color: 'var(--mt-text-placeholder)' }}>
-        {scoped ? '从「全部」拖入收藏，或右键选择加入分组。' : '内容类型来自 AI 索引。'}
+        {scoped ? '从「全部」拖入收藏，或使用书签卡片上的分组按钮。' : '内容类型来自 AI 索引。'}
       </div>
     </div>
   )

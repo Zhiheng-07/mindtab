@@ -20,7 +20,7 @@ interface AppMainProps {
   scopeCount: number
   scoped: boolean
   groupActions: GroupActions
-  onGroup: (id: string) => void
+  onGroup: (id: string, trigger?: HTMLButtonElement) => void
   allPinned: boolean
   loading: boolean
   dbStatus: 'ok' | 'blocked' | 'error'
@@ -75,7 +75,7 @@ export function AppMain({
           <ImportGuideCard />
           <div className="mb-4 flex min-w-0 items-center justify-between gap-2 pt-4">
             <div className="flex min-w-0 items-baseline gap-2">
-              <h1 className="truncate text-xl font-medium" title={scopeLabel}>{scopeLabel}</h1>
+              <h1 tabIndex={-1} data-group-focus-fallback className="truncate text-xl font-medium" title={scopeLabel}>{scopeLabel}</h1>
               <span className="shrink-0 text-xs text-muted-foreground">{scopeCount} 项</span>
             </div>
             <ContentTypeMenu />

@@ -5,6 +5,8 @@ import { formatRelativeTime } from '@/shared/lib/timeFormat'
 import { ContextMenu, type ContextMenuItem } from '@/shared/ui/ContextMenu'
 import { Favicon } from '@/shared/ui/Favicon'
 
+import { BookmarkGroupButton } from './BookmarkGroupButton'
+
 const HOVER_DELAY = 300
 const SUMMARY_MAX = 100
 
@@ -13,7 +15,7 @@ interface Props {
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
-  onGroup: (id: string) => void
+  onGroup: (id: string, trigger?: HTMLButtonElement) => void
 }
 
 export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: Props) {
@@ -93,7 +95,7 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
           e.preventDefault()
           setMenu({ x: e.clientX, y: e.clientY })
         }}
-        className="glass glass-border"
+        className="glass glass-border group/bookmark"
         style={{
           position: 'relative',
           zIndex: hovered ? 10 : 1,
@@ -124,7 +126,9 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
         </div>
 
         {/* Row 2: Title */}
-        <span
+        <button
+          type="button"
+          className="w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-ring"
           style={{
             fontSize: 14,
             fontWeight: 500,
@@ -135,7 +139,12 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
           }}
         >
           {item.title || item.domain}
-        </span>
+        </button>
+        <BookmarkGroupButton
+          title={item.title || item.domain}
+          onSelect={(trigger) => onGroup(item.id, trigger)}
+          className="absolute top-3 right-4"
+        />
 
         {/* Row 3: Domain — 紧跟标题，缩小间距 */}
         <div
