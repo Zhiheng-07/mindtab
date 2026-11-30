@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const [baseline, bridge, feature] = process.argv.slice(2).map((arg) => resolve(arg))
-assert(baseline && bridge && feature, 'Usage: node scripts/compatible-recovery-smoke.mjs <v3 dist> <bridge dist> <feature dist>')
+assert(baseline && bridge && feature, 'Usage: node scripts/compatible-recovery-smoke.mjs <v0.2.8 dist> <v0.2.9 dist> <v0.3.0 dist>')
 const dir = await mkdtemp(join(tmpdir(), 'mindtab-compatible-recovery-'))
 const dist = join(dir, 'extension')
 const manifestVersion = '0.2.8'
@@ -75,6 +75,13 @@ async function navigate(version) {
   await page.waitForSelector('button[aria-label="设置"]')
   assert.deepEqual(await page.evaluate(() => [chrome.runtime.id, chrome.runtime.getManifest().version]), [id, version])
   page.on('pageerror', (e) => errors.push(e.message))
+  // 真实发布包（如 0.2.9）会弹版本更新窗口，遮罩会吃掉后续点击：出现就点「知道了」
+  await new Promise((r) => setTimeout(r, 600))
+  await page.evaluate(() => {
+    const ok = [...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === '知道了')
+    ok?.click()
+  })
+  await new Promise((r) => setTimeout(r, 300))
 }
 
 async function swap(source, version) {
@@ -136,7 +143,9 @@ try {
 
   await swap(bridge, '0.2.9')
   assert.deepEqual(await db(), older)
-  assert.deepEqual(await page.evaluate((keys) => chrome.storage.local.get(keys), Object.keys(pref)), pref)
+  // 「已看过的版本」会随关闭更新弹窗而变化，其余偏好必须原样保留
+  const { 'mt:lastSeenVersion': _seen, ...kept } = pref
+  assert.deepEqual(await page.evaluate((keys) => chrome.storage.local.get(keys), Object.keys(kept)), kept)
   assert.equal(await page.$('nav[aria-label="快速切换分组"]'), null)
   await swap(baseline, '0.2.10')
   assert.deepEqual(await db(), older)
