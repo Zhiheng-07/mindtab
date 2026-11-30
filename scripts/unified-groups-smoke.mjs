@@ -1,7 +1,7 @@
 /** Chrome extension regression with a disposable profile. Optional v0.2.8 dist argument tests real same-ID upgrade. */
 import puppeteer from 'puppeteer'
 import assert from 'node:assert/strict'
-import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,7 +30,9 @@ const seed = (() => {
 let browser
 let inspectedPage
 const allErrors = []
-const pref = { 'mt:darkMode': 'dark', 'mt:privacyAgreed': 'agreed', 'mt:lastSeenVersion': '0.2.8', 'mt:aiGuideShown': true, 'mt:importGuideShown': true }
+// 已看过当前版本的更新弹窗，避免弹窗遮挡后续点击
+const currentVersion = JSON.parse(await readFile(resolve(dirname(fileURLToPath(import.meta.url)), '../package.json'), 'utf8')).version
+const pref = { 'mt:darkMode': 'dark', 'mt:privacyAgreed': 'agreed', 'mt:lastSeenVersion': currentVersion, 'mt:aiGuideShown': true, 'mt:importGuideShown': true }
 const openDb = (page, write, data) => page.evaluate(async ({ write, data }) => {
   const db = await new Promise((resolve, reject) => {
     const req = indexedDB.open('mindtab')
