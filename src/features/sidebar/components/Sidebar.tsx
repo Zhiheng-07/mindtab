@@ -26,7 +26,7 @@ import { FolderItem } from './FolderItem'
 import { FolderTreeItem } from './FolderTreeItem'
 import { RenameFolderModal } from './RenameFolderModal'
 
-export const SIDEBAR_WIDTH = 248
+export const SIDEBAR_WIDTH = 220
 
 interface Props {
   open: boolean
@@ -136,6 +136,21 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
   return (
     <>
       <AnimatePresence>
+        {open && overlay && (
+          // 窄窗浮层：遮罩盖住内容与底部搜索框，点遮罩收起（见视觉终稿 11）
+          <motion.div
+            key="sidebar-scrim"
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[105] bg-[var(--mt-overlay)]"
+            onClick={onClose}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
         {open && (
           <motion.aside
             aria-label="分组侧栏"
@@ -144,7 +159,7 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
             animate={{ x: 0 }}
             exit={{ x: -SIDEBAR_WIDTH, visibility: 'hidden' }}
             transition={{ duration: 0.2, ease: [0, 0, 0.2, 1] }}
-            className="glass-solid glass-border fixed top-0 left-0 bottom-0 z-50 flex flex-col"
+            className={`glass-solid glass-border fixed top-0 left-0 bottom-0 flex flex-col ${overlay ? 'z-[110]' : 'z-50'}`}
             style={{ width: SIDEBAR_WIDTH }}
           >
             {/* Header */}
@@ -154,7 +169,7 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
                 alt="MindTab"
                 className="w-7 h-7"
               />
-              <span className="font-semibold text-sm flex-1">MindTab</span>
+              <span className="flex-1 text-[14px] font-semibold">MindTab</span>
               <button
                 aria-label="收起侧导栏"
                 onClick={onClose}
@@ -174,13 +189,13 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
             </div>
 
             {libraryReady && <div className="flex min-h-9 items-center justify-between px-4">
-              <h2 className="text-sm font-medium">分组</h2>
+              <h2 className="text-[11px] font-medium text-[var(--mt-text-placeholder)]">分组</h2>
               {hasScopes && <CreateGroupButton disabled={groups.length >= GROUP_LIMIT} onClick={() => groupActions.create()} />}
             </div>}
             {libraryReady && hasScopes && (
               <div className="relative mb-2 px-4">
                 <IconSearch size={14} className="pointer-events-none absolute left-7 top-2.5 text-muted-foreground" />
-                <Input aria-label="查找分组" placeholder="查找分组" value={query} onChange={(e) => setQuery(e.target.value)} className="h-8 pl-8 text-xs" />
+                <Input aria-label="查找分组" placeholder="查找分组" value={query} onChange={(e) => setQuery(e.target.value)} className="h-[32px] pl-[32px] text-[12px]" />
               </div>
             )}
             <ScrollArea className="min-h-0 flex-1">
@@ -200,10 +215,10 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
                   <FolderItem label="未分类" count={counts.unfiled} active={activeFolderId === null} droppable droppableId="folder:" onClick={() => handlePick(null)} />
                 )}
                 {term && !shownGroups.length && !topLevel.length && (
-                  <p className="px-2 py-2 text-xs text-muted-foreground">没有匹配的分组</p>
+                  <p className="px-[8px] py-[8px] text-[12px] text-muted-foreground">没有匹配的分组</p>
                 )}
                 {!hasScopes && (
-                  <div className="px-2 pt-2 text-xs text-muted-foreground">
+                  <div className="px-[8px] pt-[8px] text-[12px] text-muted-foreground">
                     <p className="mb-1">还没有分组</p>
                     <CreateGroupButton onClick={() => groupActions.create()} />
                   </div>
@@ -315,7 +330,7 @@ function CreateGroupButton({ onClick, disabled = false }: { onClick: () => void;
   const { setNodeRef, isOver } = useDroppable({ id: 'side-create-group', disabled, data: { scopeDrop: { kind: 'create' } } })
   return (
     <button ref={setNodeRef} type="button" onClick={onClick} disabled={disabled}
-      className={`flex h-7 items-center gap-1 rounded px-1.5 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50 ${isOver ? 'ring-1 ring-current' : ''}`}>
+      className={`flex h-[28px] items-center gap-[4px] rounded-[8px] px-[6px] text-[12px] text-muted-foreground hover:bg-muted disabled:opacity-50 ${isOver ? 'ring-1 ring-current' : ''}`}>
       <IconPlus size={13} /> 新建分组
     </button>
   )

@@ -4,7 +4,6 @@ import { ConfirmProvider } from '@/shared/ui/ConfirmModal'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { refreshAiStatus } from '@/shared/lib/aiStatus'
 import { AddUrlModal, DragPreview, PinnedDragPreview } from '@/features/bookmarks'
-import { PendingPanel } from '@/features/pending'
 import { SearchBar } from '@/features/search'
 import { Sidebar, SIDEBAR_WIDTH } from '@/features/sidebar'
 import { SettingsModal } from '@/features/settings'
@@ -75,7 +74,7 @@ function AppContents() {
           {onboarding.privacy === 'dismissed' && (
             <button
               onClick={onboarding.openPrivacyModal}
-              className="w-full bg-warning text-white text-xs py-2 text-center hover:bg-warning/90 transition-colors"
+              className="w-full bg-[var(--mt-bg-warning)] py-[8px] text-center text-[13px] text-[var(--mt-warning)] transition-opacity hover:opacity-80"
             >
               完成授权以使用完整功能 →
             </button>
@@ -110,7 +109,6 @@ function AppContents() {
             onOpenSettings={() => { setFocusAi(true); setSettingsOpen(true) }}
           />
 
-          <PendingPanel />
           {!app.isEmpty && app.dbStatus === 'ok' && <SearchBar onOpenSettings={onOpenSettings} insetLeft={dockInset} />}
 
           <Sidebar open={sidebar.open} overlay={sidebar.overlay} onClose={sidebar.hide} groupActions={app.groupActions} />

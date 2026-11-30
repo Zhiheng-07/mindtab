@@ -22,11 +22,12 @@ export function FolderTreeItem({ folder, childrenOf, counts, active, onSelect, o
   const pathNext = [...path, folder.id]
   const expanded = open || Boolean(query)
   return (
-    <div className="min-w-0" style={{ marginLeft: path.length ? 10 : 0 }}>
+    <div className="min-w-0" // 子级比父级名称再缩进 12：父行有 24 的展开箭头位，所以子级整体左移 24 + 12
+      style={{ marginLeft: path.length ? 36 : 0 }}>
       <div className="flex items-center">
         {kids.length > 0 && (
           <button type="button" aria-expanded={expanded} aria-label={`${expanded ? '折叠' : '展开'} ${folder.name}`}
-            className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-muted"
+            className="flex size-[24px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground hover:bg-muted"
             onClick={() => setOpen((v) => !v)}>
             <IconChevronRight size={12} className={expanded ? 'rotate-90' : ''} />
           </button>

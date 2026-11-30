@@ -66,7 +66,9 @@ export function FolderItem({
           minWidth: 0,
           width: '100%',
           textAlign: 'left',
-          padding: '8px 12px',
+          // 规格（docs/DESIGN.md「侧栏条目」）：高 36、圆角 12、内边距 0/12、13px
+          height: 36,
+          padding: '0 12px',
           borderRadius: 'var(--mt-radius-md)',
           border: '1px solid transparent',
           background: active
