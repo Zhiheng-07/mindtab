@@ -1,12 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import Hls from 'hls.js'
 import { getVideoUrl } from '../lib/videoCache'
-import { getTheme, DEFAULT_THEME_ID, type VideoTheme } from '../lib/videoThemes'
+import { getSkin, type SkinVariant } from '../lib/skins'
+import { useSkinStore } from '../store'
 
 export function Background() {
   const [isDark, setIsDark] = useState(false)
-  // 后续设置面板支持切换主题时，再补回 setter
-  const [theme] = useState<VideoTheme>(() => getTheme(DEFAULT_THEME_ID))
+  const skinId = useSkinStore((s) => s.skinId)
+  const hydrated = useSkinStore((s) => s.hydrated)
+  const skin = getSkin(skinId)
 
   useEffect(() => {
     const check = () => {
@@ -37,49 +39,48 @@ export function Background() {
     }
   }, [])
 
-  // 后续从 chrome.storage 读取用户选择的主题 ID
-  // useEffect(() => { chrome.storage.local.get('themeId', ...) }, [])
-
   return (
     <div
       className="fixed inset-0 overflow-hidden"
       style={{ zIndex: -1, background: isDark ? '#000000' : '#ffffff' }}
     >
-      {/* ── 浅色：视频背景 ── */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          opacity: isDark ? 0 : 1,
-          transition: 'none',
-          pointerEvents: 'none',
-        }}
-      >
-        <VideoLayer
-          remoteUrl={theme.lightUrl}
-          active={!isDark}
-          objectFit={theme.lightFit ?? 'cover'}
-          transform={undefined}
-        />
-      </div>
+      {/* 读到皮肤选择之前不挂视频，避免先下载默认皮肤 */}
+      {hydrated && (
+        <>
+          <SkinLayer variant={skin.light} active={!isDark} />
+          <SkinLayer variant={skin.dark} active={isDark} />
+        </>
+      )}
+    </div>
+  )
+}
 
-      {/* ── 深色：视频背景 ── */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          opacity: isDark ? 1 : 0,
-          transition: 'none',
-          pointerEvents: 'none',
-        }}
-      >
-        <VideoLayer
-          remoteUrl={theme.darkUrl}
-          active={isDark}
-          objectFit={theme.darkFit ?? 'contain'}
-          transform={theme.darkTransform}
-        />
-      </div>
+/* ── 单个模式的壁纸层：视频（含封面垫底）+ 可选压暗层 ── */
+
+function SkinLayer({ variant, active }: { variant: SkinVariant; active: boolean }) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        opacity: active ? 1 : 0,
+        transition: 'none',
+        pointerEvents: 'none',
+      }}
+    >
+      {/* key 随地址变化：换皮肤时重建视频层，惰性加载重新计算，只下载当前模式那一段 */}
+      <VideoLayer
+        key={variant.url}
+        remoteUrl={variant.url}
+        poster={variant.poster}
+        active={active}
+        objectFit={variant.fit}
+        transform={variant.transform}
+        fadeEdges={variant.fadeEdges}
+      />
+      {variant.scrim && (
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: variant.scrim }} />
+      )}
     </div>
   )
 }
@@ -90,12 +91,16 @@ const isHls = (url: string) => url.endsWith('.m3u8') || url.includes('.m3u8')
 
 interface VideoLayerProps {
   remoteUrl: string
+  poster: string
   active: boolean
   objectFit: 'cover' | 'contain'
   transform?: string
+  fadeEdges?: SkinVariant['fadeEdges']
 }
 
-function VideoLayer({ remoteUrl, active, objectFit, transform }: VideoLayerProps) {
+const EDGE_FADE = 'linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%)'
+
+function VideoLayer({ remoteUrl, poster, active, objectFit, transform, fadeEdges }: VideoLayerProps) {
   const ref = useRef<HTMLVideoElement>(null)
   const hlsRef = useRef<Hls | null>(null)
 
@@ -116,10 +121,15 @@ function VideoLayer({ remoteUrl, active, objectFit, transform }: VideoLayerProps
     const video = ref.current
     if (!video) return
     let revoke: string | null = null
+    let cancelled = false
 
     void (async () => {
       const { url, fromCache } = await getVideoUrl(remoteUrl)
       if (fromCache) revoke = url // blob URL 需要清理
+      if (cancelled) {
+        if (revoke) URL.revokeObjectURL(revoke)
+        return
+      }
 
       if (isHls(url)) {
         if (Hls.isSupported()) {
@@ -139,6 +149,7 @@ function VideoLayer({ remoteUrl, active, objectFit, transform }: VideoLayerProps
     })()
 
     return () => {
+      cancelled = true
       if (hlsRef.current) {
         hlsRef.current.destroy()
         hlsRef.current = null
@@ -164,13 +175,28 @@ function VideoLayer({ remoteUrl, active, objectFit, transform }: VideoLayerProps
       muted
       playsInline
       loop
-      style={{
-        width: '100%',
-        height: '100%',
-        objectFit,
-        objectPosition: 'center center',
-        transform,
-      }}
+      poster={poster}
+      style={
+        fadeEdges
+          ? {
+              position: 'absolute',
+              top: 0,
+              left: '50%',
+              height: '100%',
+              aspectRatio: fadeEdges.aspect,
+              objectFit,
+              transform: `translateX(-50%) ${transform ?? ''}`,
+              maskImage: EDGE_FADE,
+              WebkitMaskImage: EDGE_FADE,
+            }
+          : {
+              width: '100%',
+              height: '100%',
+              objectFit,
+              objectPosition: 'center center',
+              transform,
+            }
+      }
     />
   )
 }
