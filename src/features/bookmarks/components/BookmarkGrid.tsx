@@ -201,7 +201,6 @@ function FilteredEmpty({ scoped }: { scoped: boolean }) {
 }
 
 function EmptyState({ onAddUrl }: { onAddUrl: () => void }) {
-  const [hovered, setHovered] = useState(false)
   return (
     <div
       style={{
@@ -214,30 +213,16 @@ function EmptyState({ onAddUrl }: { onAddUrl: () => void }) {
       }}
     >
       <div style={{ fontSize: 14 }}>暂无收藏</div>
-      <div style={{ fontSize: 12, color: 'var(--mt-text-placeholder)', textAlign: 'center', lineHeight: 1.6 }}>
-        点击 MindTab 扩展图标 或 鼠标右键点击 MindTab<br />
-        即可收藏目标网址
+      <div style={{ fontSize: 12, color: 'var(--mt-text-placeholder)', textAlign: 'center', lineHeight: 1.5 }}>
+        点击 MindTab 扩展图标，或在网页上右键选择 MindTab<br />
+        即可收藏当前网址
       </div>
       <button
+        type="button"
         onClick={onAddUrl}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        style={{
-          padding: '8px 14px',
-          background: 'var(--mt-accent)',
-          color: 'var(--mt-accent-fg)',
-          border: '1px solid var(--mt-accent)',
-          borderRadius: 'var(--mt-radius-md)',
-          fontSize: 13,
-          cursor: 'pointer',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          opacity: hovered ? 0.82 : 1,
-          transition: 'opacity 150ms ease',
-        }}
+        className="h-[32px] rounded-[12px] bg-[var(--mt-accent)] px-[12px] text-[13px] font-medium text-[var(--mt-accent-fg)] transition-opacity hover:opacity-[0.82]"
       >
-        <IconPlus size={14} /> 添加网址
+        添加网址
       </button>
     </div>
   )

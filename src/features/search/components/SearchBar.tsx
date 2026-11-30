@@ -21,7 +21,8 @@ const PHASE_LABELS: Record<SearchPhase, string> = {
   'local-only': '关键词搜索',
 }
 
-export function SearchBar({ onOpenSettings }: { onOpenSettings?: () => void }) {
+/** insetLeft：常驻侧栏的宽度，搜索框按内容区居中而不是视口居中 */
+export function SearchBar({ onOpenSettings, insetLeft = 0 }: { onOpenSettings?: () => void; insetLeft?: number }) {
   const [active, setActive] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [query, setQuery] = useState('')
@@ -150,13 +151,14 @@ export function SearchBar({ onOpenSettings }: { onOpenSettings?: () => void }) {
       <div
         style={{
           position: 'fixed',
-          left: 0,
+          left: insetLeft,
           right: 0,
           bottom: 24,
           display: 'flex',
           justifyContent: 'center',
           pointerEvents: 'none',
           zIndex: active ? 250 : 100,
+          transition: 'left 200ms ease-out',
         }}
       >
         <div

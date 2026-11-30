@@ -379,9 +379,13 @@ try {
   await search.fill('Zebra Alpha')
   await textElement(page, '.search-panel button', 'Zebra Alpha', 'contains').wait()
   await page.keyboard.press('Escape')
+  // 搜索框按内容区居中：常驻侧栏（≥1100px）时扣除侧栏宽度
   const pill = await page.$eval('.search-input', (input) => {
     const { left, width, bottom } = input.parentElement.parentElement.getBoundingClientRect()
-    return { centerOffset: left + width / 2 - document.documentElement.clientWidth / 2, bottomOffset: document.documentElement.clientHeight - bottom }
+    const vw = document.documentElement.clientWidth
+    const aside = document.querySelector('aside[aria-label="分组侧栏"]')
+    const inset = aside && window.innerWidth >= 1100 ? aside.getBoundingClientRect().right : 0
+    return { centerOffset: left + width / 2 - (inset + (vw - inset) / 2), bottomOffset: document.documentElement.clientHeight - bottom }
   })
   assert(Math.abs(pill.centerOffset) < 8, JSON.stringify(pill))
   assert(Math.abs(pill.bottomOffset - 24) < 2)

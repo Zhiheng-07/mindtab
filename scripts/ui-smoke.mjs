@@ -177,7 +177,7 @@ async function main() {
   await new Promise((r) => setTimeout(r, 800))
   const afterSkip = await page.evaluate(async () => ({
     guideOpen: document.body.textContent.includes('绑定你的 AI 服务'),
-    banner: document.body.textContent.includes('AI 未配置'),
+    banner: document.body.textContent.includes('尚未配置 AI 服务，智能整理'),
     flag: (await chrome.storage.local.get('mt:aiGuideShown'))['mt:aiGuideShown'],
   }))
   await page.screenshot({ path: path.join(screenshotDir, '00c-ai-guide-skipped.png') })
@@ -524,7 +524,7 @@ async function main() {
     const submitted = await page.evaluate(() => {
       const body = document.body.textContent ?? ''
       return {
-        degraded: body.includes('未配置 AI 服务'),
+        degraded: body.includes('未配置 AI 服务，已用关键词匹配'),
         label: body.includes('关键词搜索'),
         stillHasResults: body.includes('CSS 动画完全指南'),
       }
@@ -565,7 +565,7 @@ async function main() {
     await page.screenshot({ path: path.join(screenshotDir, '10-ai-guide-saved.png') })
     const afterSave = await page.evaluate(async () => ({
       guideOpen: document.body.textContent.includes('绑定你的 AI 服务'),
-      banner: document.body.textContent.includes('AI 未配置'),
+      banner: document.body.textContent.includes('尚未配置 AI 服务，智能整理'),
       config: (await chrome.storage.local.get('mt:aiConfig'))['mt:aiConfig'],
     }))
     if (!afterSave.guideOpen && !afterSave.banner && afterSave.config?.apiKey === 'sk-dummy-for-test') {

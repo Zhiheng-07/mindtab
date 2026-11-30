@@ -36,6 +36,9 @@ function AppContents() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [focusAi, setFocusAi] = useState(false)
 
+  // 常驻侧栏占位宽度：底部搜索框与 AI 提示按内容区居中
+  const dockInset = sidebar.open && !sidebar.overlay ? SIDEBAR_WIDTH : 0
+
   const onOpenSettings = useCallback(() => {
     setFocusAi(false)
     setSettingsOpen(true)
@@ -67,7 +70,7 @@ function AppContents() {
       >
         <div
           className="min-h-screen w-full text-foreground transition-[padding] duration-200 ease-out"
-          style={{ paddingLeft: sidebar.open && !sidebar.overlay ? SIDEBAR_WIDTH : 0 }}
+          style={{ paddingLeft: dockInset }}
         >
           {onboarding.privacy === 'dismissed' && (
             <button
@@ -93,6 +96,8 @@ function AppContents() {
             onGroup={app.groupActions.assign}
             allPinned={app.allPinned}
             loading={app.loading}
+            isEmpty={app.isEmpty}
+            dockInset={dockInset}
             dbStatus={app.dbStatus}
             onRetryLibrary={() => void app.retryHydrate()}
             filter={app.filter}
@@ -106,7 +111,7 @@ function AppContents() {
           />
 
           <PendingPanel />
-          {!app.isEmpty && app.dbStatus === 'ok' && <SearchBar onOpenSettings={onOpenSettings} />}
+          {!app.isEmpty && app.dbStatus === 'ok' && <SearchBar onOpenSettings={onOpenSettings} insetLeft={dockInset} />}
 
           <Sidebar open={sidebar.open} overlay={sidebar.overlay} onClose={sidebar.hide} groupActions={app.groupActions} />
 
