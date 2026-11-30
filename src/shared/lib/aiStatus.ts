@@ -9,10 +9,18 @@
 
 import { useEffect, useState } from 'react'
 import { isAiConfigured } from './aiProvider'
+import { onChange, STORAGE_KEYS } from '@/shared/storage'
 
 // 模块级缓存：避免多个组件并行重复读 chrome.storage
 let cachedConfigured: boolean | null = null
 const listeners = new Set<(v: boolean) => void>()
+
+// 其它 MindTab 页面保存或清除 AI 配置时同步横幅等状态（仅在扩展页面环境注册）
+if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
+  onChange(STORAGE_KEYS.aiConfig, () => {
+    void refreshAiStatus()
+  })
+}
 
 /** 强制刷新 AI 配置缓存。设置保存/关闭后调用。返回当前配置状态。 */
 export async function refreshAiStatus(): Promise<boolean> {

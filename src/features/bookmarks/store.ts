@@ -14,7 +14,10 @@ import {
   renameFolder as dbRenameFolder,
 } from '@/features/sidebar/db'
 import { readHomeData } from '@/features/groups/db'
-import { MSG, type Message } from '@/shared/messages'
+import { broadcast, MSG, type Message } from '@/shared/messages'
+
+/** 写入已提交后通知同一 Chrome 资料里的其它 MindTab 页面重读（发送方自己收不到） */
+const notifyHomeChanged = () => broadcast({ type: MSG.homeChanged })
 
 export type ContentTypeFilter = 'all' | '文章' | '视频' | '工具' | '文档' | '其他'
 export type SortKey = 'recent' | 'oldest' | 'alpha' | 'manual'
@@ -108,6 +111,7 @@ export const useBookmarkStore = create<BookmarkState>((set, get) => ({
   remove: async (id) => {
     await dbDeleteBookmark(id)
     set((s) => ({ bookmarks: s.bookmarks.filter((b) => b.id !== id) }))
+    notifyHomeChanged()
   },
 
   togglePinned: async (id) => {
@@ -116,6 +120,7 @@ export const useBookmarkStore = create<BookmarkState>((set, get) => ({
     const key = scopeKey(get().activeFolderId)
     const next = await dbTogglePin(id, key)
     set((s) => ({ bookmarks: s.bookmarks.map((b) => (b.id === id ? next : b)) }))
+    notifyHomeChanged()
   },
 
   reorder: async (ids) => {
@@ -126,32 +131,38 @@ export const useBookmarkStore = create<BookmarkState>((set, get) => ({
         return o != null ? { ...b, order: o } : b
       }),
     }))
+    notifyHomeChanged()
   },
 
   touch: async (id) => {
     const next = await dbTouchOpened(id)
     set((s) => ({ bookmarks: s.bookmarks.map((b) => (b.id === id ? next : b)) }))
+    notifyHomeChanged()
   },
 
   moveToFolder: async (id, folderId) => {
     const next = await dbMoveBookmark(id, folderId)
     set((s) => ({ bookmarks: s.bookmarks.map((b) => (b.id === id ? next : b)) }))
+    notifyHomeChanged()
   },
 
   addFolder: async (name) => {
     const f = await dbAddFolder(name)
     set((s) => ({ folders: [...s.folders, f] }))
+    notifyHomeChanged()
     return f
   },
 
   renameFolder: async (id, name) => {
     const f = await dbRenameFolder(id, name)
     set((s) => ({ folders: s.folders.map((x) => (x.id === id ? f : x)) }))
+    notifyHomeChanged()
   },
 
   removeFolder: async (id) => {
     await dbDeleteFolder(id)
     await get().hydrate()
+    notifyHomeChanged()
   },
 }))
 
@@ -165,11 +176,11 @@ export function subscribeBookmarkMessages(): void {
   subscribed = true
   chrome.runtime.onMessage.addListener((msg: Message) => {
     if (!msg || typeof msg !== 'object') return
-    if (msg.type === MSG.homeChanged || msg.type === MSG.libraryCleared) {
+    if (msg.type === MSG.libraryCleared) {
       void useBookmarkStore.getState().hydrate()
       return
     }
-    if (msg.type === MSG.bookmarkAdded || msg.type === MSG.bookmarkChanged) {
+    if (msg.type === MSG.homeChanged || msg.type === MSG.bookmarkAdded || msg.type === MSG.bookmarkChanged) {
       // debounce: 300ms 内多条消息只触发一次 hydrate，避免批量索引时连续重渲染
       if (hydrateTimer) clearTimeout(hydrateTimer)
       hydrateTimer = setTimeout(() => {
