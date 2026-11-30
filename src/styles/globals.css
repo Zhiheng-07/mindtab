@@ -2,7 +2,17 @@
 @import "tw-animate-css";
 
 /* shadcn dark variant: .dark on root toggles dark tokens */
-@custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
+@custom-variant dark {
+  &:where(.dark *, [data-theme="dark"] *) {
+    @slot;
+  }
+  /* 跟随系统（未设 data-theme）且系统为深色时同样生效 */
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]):not(.light) *) {
+      @slot;
+    }
+  }
+}
 
 /* ───────────────────────────────────────────
  * MindTab Phase 8 — Glass Dashboard
@@ -155,6 +165,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]):not(.light) {
+    /* 与 [data-theme="dark"] 完全一致：跟随系统时不得缺 token 或取不同值 */
     --mt-bg:               #0d0d0d;
     --mt-bg-secondary:     rgba(255, 255, 255, 0.15);
     --mt-text-strong:      #fafafa;
@@ -172,16 +183,23 @@
     --mt-badge-fg:         #b0b0b0;
     --mt-favicon-border:   rgba(255, 255, 255, 0.10);
     --mt-border:           rgba(255, 255, 255, 0.15);
-    --mt-border-hover:     rgba(255, 255, 255, 0.14);
+    --mt-border-hover:     rgba(255, 255, 255, 0.20);
+    --mt-pinned-border-hover: rgba(255, 255, 255, 0.30);
     --mt-border-divider:   rgba(255, 255, 255, 0.04);
     --mt-surface-hover:    rgba(255, 255, 255, 0.08);
     --mt-surface-active:   rgba(255, 255, 255, 0.12);
 
-    --mt-glass-bg:         rgba(20, 20, 20, 0.38);
-    --mt-glass-bg-solid:   rgba(20, 20, 20, 0.75);
-    --mt-glass-border:     rgba(255, 255, 255, 0.08);
-    --mt-glass-shadow:     0 1px 3px rgba(0, 0, 0, 0.25), 0 0 0.5px rgba(0, 0, 0, 0.12);
-    --mt-shadow-hover:     0 16px 48px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.15);
+    --mt-glass-bg:         rgba(25, 25, 25, 0.20);
+    --mt-glass-bg-hover:   rgba(50, 50, 50, 0.40);
+    --mt-glass-bg-solid:   rgba(25, 25, 25, 0.75);
+    --mt-glass-border:     rgba(255, 255, 255, 0.10);
+    --mt-glass-shadow:     0 1px 3px rgba(30, 30, 30, 0.25), 0 0 0.5px rgba(30, 30, 30, 0.15);
+    --mt-shadow-hover:     0 12px 36px rgba(60, 60, 60, 0.40), 0 3px 10px rgba(60, 60, 60, 0.20);
+    --mt-search-bg:        rgba(60, 60, 60, 0.50);
+    --mt-search-result-bg: rgba(40, 40, 40, 0.20);
+    --mt-search-result-bg-hover: rgba(60, 60, 60, 0.40);
+    --mt-search-result-shadow: 0 12px 36px rgba(60, 60, 60, 0.30), 0 4px 12px rgba(60, 60, 60, 0.15);
+    --mt-search-shadow:    0 14px 42px rgba(60, 60, 60, 0.40), 0 4px 12px rgba(60, 60, 60, 0.20);
     --mt-toggle-knob:      #555555;
     --mt-overlay:          rgba(0, 0, 0, 0.60);
 
