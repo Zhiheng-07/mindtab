@@ -70,7 +70,7 @@ export function AppMain({
   const showAiBanner = aiConfigured === false && !bannerDismissed && dbStatus === 'ok'
 
   return (
-    <main className="mx-auto max-w-6xl px-6 pt-0" style={{ paddingBottom: 112 + (showAiBanner && !isEmpty ? AI_BANNER_RESERVE : 0) }}>
+    <main className="mx-auto max-w-[1008px] px-[20px] pt-0" style={{ paddingBottom: 112 + (showAiBanner && !isEmpty ? AI_BANNER_RESERVE : 0) }}>
       {/* 没有书签时也显示：新用户跳过 AI 引导后靠它提醒 */}
       {showAiBanner && (
         <AiSetupBanner
