@@ -24,7 +24,7 @@ import { Button } from '@/shared/ui/button'
 import { Row, Section, Segmented } from './SettingsPrimitives'
 import { AiSettingsSection } from './AiSettingsSection'
 
-const VERSION = '0.3.0'
+const VERSION = '0.3.1'
 
 interface Props {
   open: boolean
