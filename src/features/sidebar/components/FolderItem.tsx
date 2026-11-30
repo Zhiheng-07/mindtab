@@ -5,7 +5,8 @@ import { ContextMenu, type ContextMenuItem } from '@/shared/ui/ContextMenu'
 
 interface Props {
   label: string
-  count: number
+  /** 库读取不可用时传「—」 */
+  count: number | string
   active: boolean
   /** 是否可作为拖放目标（"全部"通常不允许） */
   droppable?: boolean

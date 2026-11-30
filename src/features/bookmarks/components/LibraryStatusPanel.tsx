@@ -1,6 +1,7 @@
 // 本机数据库不可用时的提示：等待其它标签页释放连接 / 读取失败。
 // 替代整块内容区显示，绝不显示「空库」或引导用户导入、清空。
-// 规格见 docs/DESIGN.md：玻璃卡片圆角 24、内边距 24，标题 14/500，说明 13，按钮高 32 圆角 12。
+// 规格见 docs/DESIGN.md 与 Figma 终稿 07 / 08：玻璃卡片圆角 24、内边距 24，标题 14/500，
+// 标题到说明 8、说明到按钮 16；「重试」为次要纯文字按钮（高 32、圆角 12、悬停底色）。
 
 interface Props {
   status: 'blocked' | 'error'
@@ -24,7 +25,7 @@ export function LibraryStatusPanel({ status, onRetry }: Props) {
     <div
       role={status === 'error' ? 'alert' : 'status'}
       aria-live="polite"
-      className="glass glass-border mx-auto mt-[64px] flex max-w-[480px] flex-col items-start gap-[12px] p-[24px]"
+      className="glass glass-border mx-auto mt-[64px] flex max-w-[480px] flex-col items-start gap-[8px] p-[24px]"
       style={{ borderRadius: 24 }}
     >
       <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--mt-text-strong)' }}>{copy.title}</div>
@@ -32,7 +33,7 @@ export function LibraryStatusPanel({ status, onRetry }: Props) {
       <button
         type="button"
         onClick={onRetry}
-        className="mt-[4px] h-[32px] rounded-[12px] border border-[var(--mt-border)] px-[12px] text-[13px] font-medium text-[var(--mt-text-primary)] transition-colors hover:bg-[var(--mt-surface-hover)]"
+        className="mt-[8px] h-[32px] rounded-[12px] px-[12px] text-[13px] font-medium text-[var(--mt-text-primary)] transition-colors hover:bg-[var(--mt-surface-hover)]"
       >
         重试
       </button>

@@ -40,6 +40,8 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
   const folders = useBookmarkStore((s) => s.folders)
   const bookmarks = useBookmarkStore((s) => s.bookmarks)
   const activeFolderId = useBookmarkStore((s) => s.activeFolderId)
+  // 库被占用 / 读取失败：只留「全部收藏」，不引导导入、清理或建分组
+  const libraryReady = useBookmarkStore((s) => s.dbStatus) === 'ok'
   const setActiveFolder = useBookmarkStore((s) => s.setActiveFolder)
   const renameFolder = useBookmarkStore((s) => s.renameFolder)
   const removeFolder = useBookmarkStore((s) => s.removeFolder)
@@ -171,11 +173,11 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
               </button>
             </div>
 
-            <div className="flex min-h-9 items-center justify-between px-4">
+            {libraryReady && <div className="flex min-h-9 items-center justify-between px-4">
               <h2 className="text-sm font-medium">分组</h2>
               {hasScopes && <CreateGroupButton disabled={groups.length >= GROUP_LIMIT} onClick={() => groupActions.create()} />}
-            </div>
-            {hasScopes && (
+            </div>}
+            {libraryReady && hasScopes && (
               <div className="relative mb-2 px-4">
                 <IconSearch size={14} className="pointer-events-none absolute left-7 top-2.5 text-muted-foreground" />
                 <Input aria-label="查找分组" placeholder="查找分组" value={query} onChange={(e) => setQuery(e.target.value)} className="h-8 pl-8 text-xs" />
@@ -183,7 +185,8 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
             )}
             <ScrollArea className="min-h-0 flex-1">
               <nav aria-label="全部分组" className="flex flex-col gap-0.5 p-2 pt-0">
-                <FolderItem label="全部收藏" count={counts.all} active={activeFolderId === 'all'} onClick={() => handlePick('all')} />
+                <FolderItem label="全部收藏" count={libraryReady ? counts.all : '—'} active={activeFolderId === 'all'} onClick={() => handlePick('all')} />
+                {libraryReady && <>
                 {shownGroups.map((g) => (
                   <FolderItem key={g.id} label={g.name} count={groupCounts.get(g.id) ?? 0} active={activeFolderId === groupScope(g.id)}
                     droppable droppableId={`side-group:${g.id}`} drop={{ kind: 'group', id: g.id }} withMenu
@@ -205,11 +208,12 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
                     <CreateGroupButton onClick={() => groupActions.create()} />
                   </div>
                 )}
+                </>}
               </nav>
             </ScrollArea>
 
             {/* Tools remain fixed outside the scrolling list. */}
-            <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
+            {libraryReady && <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
               <FooterAction onClick={() => fileRef.current?.click()} disabled={running}>
                 <IconDownload size={14} />
                 {running
@@ -243,7 +247,7 @@ export function Sidebar({ open, onClose, overlay, groupActions }: Props) {
                   e.target.value = ''
                 }}
               />
-            </div>
+            </div>}
           </motion.aside>
         )}
       </AnimatePresence>
