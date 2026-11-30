@@ -89,7 +89,7 @@ feature **内部**文件互引用**相对路径**（`./db`、`../store`、`../li
 
 ## 性能与安全注意
 
-- IndexedDB 写入要走 transaction，禁止裸 `put()` 单写
+- IndexedDB 写入要走 transaction，禁止裸 `put()` 单写；写入成功以事务 `oncomplete` 为准（`onabort` / `onerror` 都算失败），不能以单条请求的 `onsuccess` 为准
 - AI 接口调用必须走 `shared/lib/api.ts`，不要在组件里直接 fetch
 - chrome.storage 写入走 `shared/storage/` 封装，不要直接调 `chrome.storage.local.set`
 - 不要往代码里写死 API key：AI 调用必须走 `shared/lib/api.ts`（内部经 `aiClient.ts` 从用户配置读取 key），绝不硬编码任何密钥
