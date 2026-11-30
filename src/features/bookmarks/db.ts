@@ -2,7 +2,7 @@
 // 跨表操作（applyIndex / findByUrl / clearAllData）见 shared/db。
 
 import { openDB, tx } from '@/shared/db/connection'
-import type { Bookmark } from '@/shared/db/types'
+import { groupIdOf, type Bookmark } from '@/shared/db/types'
 
 export function addBookmark(item: Bookmark): Promise<IDBValidKey> {
   return tx('bookmarks', 'readwrite', (s) => s.add(item))
@@ -29,9 +29,9 @@ export async function updateBookmark(
       const cur = getReq.result as Bookmark | undefined
       if (!cur) return reject(new Error(`bookmark ${id} not found`))
       const next = { ...cur, ...patch, id: cur.id }
-      const putReq = s.put(next)
-      putReq.onsuccess = () => resolve(next)
-      putReq.onerror = () => reject(putReq.error)
+      s.put(next)
+      t.oncomplete = () => resolve(next)
+      t.onabort = () => reject(t.error)
     }
     getReq.onerror = () => reject(getReq.error)
   })
@@ -46,14 +46,16 @@ export async function togglePin(id: string, scope: string): Promise<Bookmark> {
     getReq.onsuccess = () => {
       const cur = getReq.result as Bookmark | undefined
       if (!cur) return reject(new Error(`bookmark ${id} not found`))
+      const groupId = groupIdOf(scope)
+      if (groupId && !cur.groupIds?.includes(groupId)) return resolve(cur)
       const arr = cur.pinnedIn ?? []
       const next: Bookmark = {
         ...cur,
         pinnedIn: arr.includes(scope) ? arr.filter((k) => k !== scope) : [...arr, scope],
       }
-      const putReq = s.put(next)
-      putReq.onsuccess = () => resolve(next)
-      putReq.onerror = () => reject(putReq.error)
+      s.put(next)
+      t.oncomplete = () => resolve(next)
+      t.onabort = () => reject(t.error)
     }
     getReq.onerror = () => reject(getReq.error)
   })
@@ -85,8 +87,25 @@ export function touchOpened(id: string): Promise<Bookmark> {
   return updateBookmark(id, { lastOpenedAt: Date.now() })
 }
 
-export function moveBookmark(id: string, folderId: string | null): Promise<Bookmark> {
-  return updateBookmark(id, { folderId })
+export async function moveBookmark(id: string, folderId: string | null): Promise<Bookmark> {
+  if (!folderId) return updateBookmark(id, { folderId: null })
+  const db = await openDB()
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(['bookmarks', 'folders'], 'readwrite')
+    const books = t.objectStore('bookmarks')
+    const folder = t.objectStore('folders').getKey(folderId)
+    t.onabort = () => reject(t.error)
+    folder.onsuccess = () => {
+      if (!folder.result) return reject(new Error('文件夹已不存在'))
+      const request = books.get(id)
+      request.onsuccess = () => {
+        if (!request.result) return reject(new Error('这条收藏已不存在'))
+        const next: Bookmark = { ...request.result, folderId }
+        books.put(next)
+        t.oncomplete = () => resolve(next)
+      }
+    }
+  })
 }
 
 // ───── 待索引扫描（启动重试 / 手动重索引）─────

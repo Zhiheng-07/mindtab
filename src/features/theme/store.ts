@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { get as storageGet, set as storageSet, STORAGE_KEYS } from '@/shared/storage'
+import { get as storageGet, set as storageSet, onChange as onStorageChange, STORAGE_KEYS } from '@/shared/storage'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -39,6 +39,13 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     const mode = await storageGet<ThemeMode>(STORAGE_KEYS.darkMode, 'dark')
     applyToDom(mode)
     set({ mode, effective: computeEffective(mode) })
+
+    // 其它 MindTab 页面切换主题时同步过来
+    onStorageChange<ThemeMode>(STORAGE_KEYS.darkMode, (next) => {
+      if (!next || next === get().mode) return
+      applyToDom(next)
+      set({ mode: next, effective: computeEffective(next) })
+    })
 
     // 监听系统主题变化（当 mode === 'system' 时）
     if (typeof window !== 'undefined' && window.matchMedia) {

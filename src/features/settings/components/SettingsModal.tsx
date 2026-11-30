@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { clearAllData } from '@/shared/db'
 import { getPendingIndexBookmarks } from '@/features/bookmarks/db'
-import { exportBookmarksHtml, runImport } from '@/features/sidebar'
-import { MSG } from '@/shared/messages'
+import { describeImportResult, exportBookmarksHtml, runImport } from '@/features/sidebar'
+import { broadcast, MSG } from '@/shared/messages'
 import {
   get as storageGet,
   set as storageSet,
@@ -22,7 +22,7 @@ import { Button } from '@/shared/ui/button'
 import { Row, Section, Segmented } from './SettingsPrimitives'
 import { AiSettingsSection } from './AiSettingsSection'
 
-const VERSION = '0.2.8'
+const VERSION = '0.2.9'
 
 interface Props {
   open: boolean
@@ -80,13 +80,14 @@ export function SettingsModal({ open, onClose, focusAi }: Props) {
     const ok = await confirm({
       title: '清空所有数据？',
       description:
-        '将删除全部书签、待确认项、文件夹与本地索引。此操作不可撤销。',
+        '将删除全部书签、待确认项、文件夹、分组与本地索引。此操作不可撤销。',
       confirmText: '确认清空',
       danger: true,
     })
     if (!ok) return
     try {
       await clearAllData()
+      broadcast({ type: MSG.libraryCleared })
       await useBookmarkStore.getState().hydrate()
       await usePendingStore.getState().hydratePending()
       pushToast('success', '已清空所有数据', 'clear-all')
@@ -125,17 +126,9 @@ export function SettingsModal({ open, onClose, focusAi }: Props) {
       const html = await file.text()
       const result = await runImport(html)
       await useBookmarkStore.getState().hydrate()
-      if (result.written > 0 || result.reassigned > 0) {
-        pushToast(
-          'success',
-          `导入：新增 ${result.written} 条，重新归类 ${result.reassigned}`,
-          'import-html'
-        )
-      } else if (result.skipped > 0) {
-        pushToast('info', `全部跳过：${result.skipped} 条已存在`, 'import-html')
-      } else {
-        pushToast('error', '未解析到可导入条目', 'import-no-items')
-      }
+      if (result.written > 0 || result.reassigned > 0) broadcast({ type: MSG.homeChanged })
+      const msg = describeImportResult(result)
+      pushToast(msg.level, msg.text, 'import-html')
     } catch (e) {
       pushToast('error', `导入失败：${(e as Error).message}`, 'import-fail')
     } finally {
@@ -277,8 +270,8 @@ export function SettingsModal({ open, onClose, focusAi }: Props) {
                     {reindexBusy ? '请求中…' : '立即重试'}
                   </Button>
                 </Row>
-                <Row label="清空所有数据" hint="删除全部书签、文件夹与索引">
-                  <Button variant="destructive" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleClearAll}>
+                <Row label="清空所有数据" hint="删除全部书签、文件夹、分组与索引">
+                  <Button disabled={importBusy} variant="destructive" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleClearAll}>
                     清空
                   </Button>
                 </Row>

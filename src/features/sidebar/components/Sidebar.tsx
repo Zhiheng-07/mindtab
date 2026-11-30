@@ -15,6 +15,7 @@ import { useThemeStore } from '@/features/theme'
 import logoDark from '@/assets/logo-dark.svg'
 import logoLight from '@/assets/logo-light.svg'
 import { useImport } from '../hooks/useImport'
+import { describeImportResult } from '../lib/importer'
 import { type Folder } from '@/shared/db'
 import { deleteEmptyFolders } from '../db'
 import { AddFolderModal } from './AddFolderModal'
@@ -100,16 +101,8 @@ export function Sidebar({ open, onClose }: Props) {
   const handleImport = async (file: File) => {
     const text = await file.text()
     const result = await run(text)
-    const reMsg = result.reassigned > 0 ? `，重新归类 ${result.reassigned}` : ''
-    if (result.failed === 0 && (result.written > 0 || result.reassigned > 0)) {
-      pushToast('success', `已导入 ${result.written} 条${reMsg}（跳过 ${result.skipped}）`, 'import-html')
-    } else if (result.written > 0 || result.reassigned > 0) {
-      pushToast('warning', `成功 ${result.written}${reMsg}，失败 ${result.failed}`, 'import-html')
-    } else if (result.skipped > 0) {
-      pushToast('info', `全部跳过：${result.skipped} 条已存在且分类未变`, 'import-html')
-    } else {
-      pushToast('error', '未解析到可导入条目', 'import-no-items')
-    }
+    const msg = describeImportResult(result)
+    pushToast(msg.level, msg.text, 'import-html')
   }
 
   return (

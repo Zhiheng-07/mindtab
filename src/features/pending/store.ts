@@ -57,6 +57,7 @@ export function subscribeRuntimeMessages(): void {
         debouncedHydratePending()
         pushToast('success', '已添加到待确认', 'pending-add')
         break
+      case MSG.libraryCleared:
       case MSG.pendingRemoved:
         debouncedHydratePending()
         break

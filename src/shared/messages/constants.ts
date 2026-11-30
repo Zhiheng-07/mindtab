@@ -8,6 +8,8 @@ export const MSG = {
   pendingRemoved: 'mt:pending-removed',
   pendingUpdated: 'mt:pending-updated',
   bookmarkAdded: 'mt:bookmark-added',
+  homeChanged: 'mt:home-changed',
+  libraryCleared: 'mt:library-cleared',
   bookmarkChanged: 'mt:bookmark-changed',
   saveUrl: 'mt:save-url',
   retryIndex: 'mt:retry-index',
@@ -19,6 +21,8 @@ export type Message =
   | { type: typeof MSG.pendingRemoved; payload: { id: string } }
   | { type: typeof MSG.pendingUpdated; payload: { id: string; patch: Partial<PendingBookmark> } }
   | { type: typeof MSG.bookmarkAdded; payload: { id: string } }
+  | { type: typeof MSG.homeChanged }
+  | { type: typeof MSG.libraryCleared }
   | { type: typeof MSG.bookmarkChanged; payload: { id: string } }
   | { type: typeof MSG.saveUrl; payload: { url: string; title?: string } }
   | { type: typeof MSG.retryIndex }
