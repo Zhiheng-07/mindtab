@@ -210,6 +210,8 @@ try {
   }
   // Sorting actions in a group do not reorder the original library.
   await drag(page, card(page, 'Zebra Gamma'), card(page, 'Zebra Alpha'))
+  // 拖放结束后 dnd-kit 会在 50ms 内吞掉下一次 click（防松手误触）；脚本操作远快于真人，等它解除再做键盘步骤
+  await new Promise((r) => setTimeout(r, 100))
   assert.deepEqual((await openDb(page)).bookmarks, before.bookmarks)
   console.log('PASS: sidebar/quick sync, two distinct drag targets, drag-create, right-click and original records/order unchanged')
 
@@ -351,7 +353,7 @@ try {
 
   assert.equal(await page.$('button[aria-label="设置日期卡片"]'), null)
   await page.locator('button[aria-label="设置"]').click()
-  await page.select('select[aria-label="首页卡片"]', 'countdown')
+  await tap(page, '[role=radiogroup][aria-label="首页卡片"] button', '日期倒数')
   await page.waitForSelector('input[aria-label="目标日期"]')
   await page.$eval('input[aria-label="目标日期"]', (el) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '2028-02-29')
@@ -360,7 +362,7 @@ try {
   })
   await until(async () => await page.evaluate(async () => (await chrome.storage.local.get('mt:homeCard'))['mt:homeCard']?.date === '2028-02-29'))
   await page.keyboard.press('Escape')
-  await page.waitForSelector('select[aria-label="首页卡片"]', { hidden: true })
+  await page.waitForSelector('[role=radiogroup][aria-label="首页卡片"]', { hidden: true })
   const dateCard = page.locator('button[aria-label="设置日期卡片"]')
   await dateCard.click({ button: 'right' })
   await menu(page, '显示北京时间')
@@ -377,7 +379,7 @@ try {
   await page.keyboard.press('k')
   await page.keyboard.up('Meta')
   await search.fill('Zebra Alpha')
-  await textElement(page, '.search-panel button', 'Zebra Alpha', 'contains').wait()
+  await textElement(page, '[data-search-panel] button', 'Zebra Alpha', 'contains').wait()
   await page.keyboard.press('Escape')
   // 搜索框按内容区居中：常驻侧栏（≥1100px）时扣除侧栏宽度
   const pill = await page.$eval('.search-input', (input) => {
@@ -392,7 +394,8 @@ try {
 
   const screenshot = process.env.MINDTAB_SMOKE_PNG
   if (screenshot) {
-    await page.locator('main button[aria-label="关闭"]').click()
+    await page.locator('main button[aria-label="关闭提示"]').click()
+    await page.locator('header button[aria-label^="待确认收藏"]').click()
     await page.locator('button[aria-label="确认归入收藏库"]').click()
     await page.waitForSelector('[aria-label="待确认收藏面板"]', { hidden: true })
     await page.screenshot({ path: screenshot })
