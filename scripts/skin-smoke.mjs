@@ -4,7 +4,7 @@
  *
  * 用法：npm run build && node scripts/skin-smoke.mjs
  * 截图：screenshots/smoke/skin-*.png
- * 需要能访问视频地址（motionsites CloudFront / 自有 COS）；其余外网请求一律拦截。
+ * 需要能访问视频地址（官网 mindtab.cn / 自有 COS）；其余外网请求一律拦截。
  */
 import puppeteer from 'puppeteer'
 import assert from 'node:assert/strict'
@@ -19,7 +19,7 @@ const dist = join(root, 'bundle')
 const shots = resolve(here, '../screenshots/smoke')
 await mkdir(shots, { recursive: true })
 const version = JSON.parse(await readFile(resolve(here, '../package.json'), 'utf8')).version
-const VIDEO_HOSTS = ['d8j0ntlcm91z4.cloudfront.net', 'mindtab-assets-1316694721.cos.ap-shanghai.myqcloud.com']
+const VIDEO_HOSTS = ['mindtab.cn', 'mindtab-assets-1316694721.cos.ap-shanghai.myqcloud.com']
 const SKINS = ['flora', 'floating', 'starry', 'halo']
 
 const stamp = 1760000000000
@@ -160,7 +160,7 @@ try {
   await page.waitForSelector('button[aria-label="设置"]')
   const okCache = await until(async () => {
     const keys = await cacheKeys(page)
-    return keys.length > 0 && keys.every((k) => k.includes('hf_20260407_043131') || k.includes('hf_20260912_111243'))
+    return keys.length > 0 && keys.every((k) => k.includes('/skins/starry-'))
   }, 30000)
   assert.ok(okCache, `视频缓存未只留当前皮肤：${JSON.stringify(await cacheKeys(page))}`)
   PASS('视频缓存只保留当前皮肤')

@@ -1,6 +1,8 @@
 // 皮肤清单：每款一对深色 / 浅色视频，随深浅模式自动切换。
 // 封面（poster）随包打包在 public/skins/，视频加载完成前垫底；缩略图供设置里的皮肤选择使用。
-// 视频来源：motionsites（用户为会员）；A 花漫深色已转存 COS，其余直链 motionsites CloudFront。
+// 视频来源：motionsites（用户为会员），转存自有地址：花漫深色在 COS（线上旧版本仍在引用），
+// 其余在官网 mindtab.cn/videos/skins/（EdgeOne Pages，允许跨域，扩展无需新增域名权限）。
+// 植物浮岛、夜空与晚霞原片是镜头推进，已做正放 + 倒放拼接，循环无跳变。
 
 export interface SkinVariant {
   /** 视频地址（MP4 或 HLS） */
@@ -27,7 +29,7 @@ export interface Skin {
   light: SkinVariant
 }
 
-const MS = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P'
+const SITE = 'https://mindtab.cn/videos/skins'
 
 export const SKINS: Skin[] = [
   {
@@ -42,7 +44,7 @@ export const SKINS: Skin[] = [
       transform: 'translateY(15%)',
     },
     light: {
-      url: `${MS}/hf_20260525_054404_f1935fea-5c67-4e9c-a5d1-80fa249ccb33.mp4`,
+      url: `${SITE}/flora-light.mp4`,
       poster: '/skins/flora-light.jpg',
       fit: 'cover',
     },
@@ -53,14 +55,14 @@ export const SKINS: Skin[] = [
     hint: '悬浮的小森林',
     thumb: '/skins/floating-thumb.jpg',
     dark: {
-      url: `${MS}/hf_20260702_102608_5fa1187d-9ac6-44fb-82ab-54376200abc0.mp4`,
+      url: `${SITE}/floating-dark.mp4`,
       poster: '/skins/floating-dark.jpg',
       // 方形视频：完整显示浮岛不放大裁切；左上角有光束不是纯黑，左右边缘渐隐
       fit: 'cover',
       fadeEdges: { aspect: '1 / 1' },
     },
     light: {
-      url: `${MS}/hf_20260527_061033_0f369854-8849-4214-8787-9181479c8121.mp4`,
+      url: `${SITE}/floating-light.mp4`,
       poster: '/skins/floating-light.jpg',
       fit: 'cover',
     },
@@ -71,13 +73,13 @@ export const SKINS: Skin[] = [
     hint: '傍晚的天空',
     thumb: '/skins/starry-thumb.jpg',
     dark: {
-      url: `${MS}/hf_20260407_043131_ebe2f0b5-9acc-4a4f-b2c1-7297f1a3beb9.mp4`,
+      url: `${SITE}/starry-dark.mp4`,
       poster: '/skins/starry-dark.jpg',
       fit: 'cover',
       scrim: 'linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.25) 100%)',
     },
     light: {
-      url: `${MS}/hf_20260912_111243_26a0a351-0bff-4c24-9872-14c77a2726f6.mp4`,
+      url: `${SITE}/starry-light.mp4`,
       poster: '/skins/starry-light.jpg',
       fit: 'cover',
       scrim: 'linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.15) 100%)',
@@ -89,12 +91,12 @@ export const SKINS: Skin[] = [
     hint: '最安静',
     thumb: '/skins/halo-thumb.jpg',
     dark: {
-      url: `${MS}/hf_20260508_064209_0cb7d815-ff61-4caa-a6d5-bbff145ab272.mp4`,
+      url: `${SITE}/halo-dark.mp4`,
       poster: '/skins/halo-dark.jpg',
       fit: 'cover',
     },
     light: {
-      url: `${MS}/hf_20260302_094301_a14978cb-069c-4fdb-a8cb-57d2d0de50fb.mp4`,
+      url: `${SITE}/halo-light.mp4`,
       poster: '/skins/halo-light.jpg',
       fit: 'cover',
       scrim: 'linear-gradient(180deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0.10) 100%)',

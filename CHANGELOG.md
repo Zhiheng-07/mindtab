@@ -21,6 +21,7 @@
 ### 内部
 
 - `wallpaper/lib/videoThemes.ts` 改为 `skins.ts`；新增 `wallpaper/store.ts`（皮肤选择）与 `SkinPicker`。
+- 新皮肤视频与花漫浅色转存官网 `mindtab.cn/videos/skins/`（允许跨域，无需新增权限），不再直链 motionsites；植物浮岛、夜空与晚霞做正放 + 倒放拼接，循环无跳变。花漫深色仍在 COS（线上旧版本引用）。
 - 新增 `scripts/skin-smoke.mjs`：4 款 × 深浅截图、设置切换、多页同步、缓存清理、未知值回落。
 
 ---
