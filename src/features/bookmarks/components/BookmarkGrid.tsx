@@ -156,6 +156,7 @@ function AddCard({ onClick }: { onClick: () => void }) {
         background: 'var(--mt-glass-bg)',
         backdropFilter: 'var(--mt-glass-blur)',
         WebkitBackdropFilter: 'var(--mt-glass-blur)',
+        boxShadow: 'var(--mt-glass-shadow)',
         border: '1px dashed var(--mt-border)',
         borderRadius: CARD_RADIUS,
         color: 'var(--mt-text-muted)',

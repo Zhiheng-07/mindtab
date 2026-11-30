@@ -152,6 +152,7 @@ function SortablePinnedItem({
           style={{
             fontSize: 12,
             color: 'var(--mt-text-secondary)',
+            textShadow: 'var(--mt-text-halo)',
             maxWidth: 72,
             overflow: 'hidden',
             textOverflow: 'ellipsis',

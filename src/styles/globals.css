@@ -83,6 +83,8 @@
   --mt-search-shadow:    0 12px 36px rgba(0, 0, 0, 0.16), 0 3px 9px rgba(0, 0, 0, 0.08);
   --mt-toggle-knob:      #ffffff;
   --mt-overlay:          rgba(0, 0, 0, 0.40);
+  /* 壁纸上的文字光晕：标题 / 置顶名称 / 快切（视觉稿「皮肤 v1」可读性优化） */
+  --mt-text-halo:        0 0 6px rgba(255, 255, 255, 0.90);
   --mt-glass-blur:       blur(8px) saturate(1.3);
 
   /* 系统字体栈 —— 不引 webfont */
@@ -161,6 +163,7 @@
   --mt-search-shadow:    0 14px 42px rgba(60, 60, 60, 0.40), 0 4px 12px rgba(60, 60, 60, 0.20);
   --mt-toggle-knob:      #555555;
   --mt-overlay:          rgba(0, 0, 0, 0.60);
+  --mt-text-halo:        0 0 6px rgba(0, 0, 0, 0.60);
 
   --primary-foreground:  #0d0d0d;
   --destructive:         #ef4444;
@@ -207,6 +210,7 @@
     --mt-search-shadow:    0 14px 42px rgba(60, 60, 60, 0.40), 0 4px 12px rgba(60, 60, 60, 0.20);
     --mt-toggle-knob:      #555555;
     --mt-overlay:          rgba(0, 0, 0, 0.60);
+    --mt-text-halo:        0 0 6px rgba(0, 0, 0, 0.60);
 
     --primary-foreground:  #0d0d0d;
     --destructive:         #ef4444;
@@ -324,6 +328,11 @@
 
   .glass-border {
     border: 1px solid var(--mt-glass-border);
+  }
+
+  /* 壁纸上直接显示的文字加轻微光晕，复杂壁纸下保持可读 */
+  .text-halo {
+    text-shadow: var(--mt-text-halo);
   }
 }
 

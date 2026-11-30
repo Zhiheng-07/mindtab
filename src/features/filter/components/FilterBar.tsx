@@ -43,7 +43,7 @@ export function FilterBar({ groupActions }: { groupActions: GroupActions }) {
     <div ref={ref} className={`sticky top-[56px] z-30 -mx-[8px] mb-[16px] flex flex-wrap items-center gap-x-[16px] gap-y-[4px] rounded-[12px] px-[8px] py-[6px] transition-[background-color,box-shadow] duration-200 ${stuck ? 'glass-solid' : ''}`}>
       <GroupQuickBar groupActions={groupActions} />
       <div className="ml-auto max-w-full shrink-0 max-[470px]:basis-full max-[470px]:flex max-[470px]:justify-end">
-        <Segmented aria-label="排序方式" value={sort} options={SORT_OPTIONS} onChange={setSort} />
+        <Segmented aria-label="排序方式" glass value={sort} options={SORT_OPTIONS} onChange={setSort} />
       </div>
     </div>
   )
