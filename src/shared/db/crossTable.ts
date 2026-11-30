@@ -24,15 +24,17 @@ function putPatch(
         const t = db.transaction(store, 'readwrite')
         const s = t.objectStore(store)
         const getReq = s.get(id)
+        let found = false
         getReq.onsuccess = () => {
           const cur = getReq.result as Record<string, unknown> | undefined
-          if (!cur) return reject(new Error(`${store} ${id} not found`))
+          if (!cur) return
+          found = true
           const next = store === 'bookmarks' ? { ...cur, ...patch, id: cur.id } : { ...cur, ...patch }
-          const putReq = s.put(next)
-          putReq.onsuccess = () => resolve()
-          putReq.onerror = () => reject(putReq.error)
+          s.put(next)
         }
-        getReq.onerror = () => reject(getReq.error)
+        // 成功以事务提交为准，不以 put 请求的 onsuccess 为准
+        t.oncomplete = () => (found ? resolve() : reject(new Error(`${store} ${id} not found`)))
+        t.onabort = () => reject(t.error ?? new DOMException('Transaction aborted', 'AbortError'))
       }),
   )
 }

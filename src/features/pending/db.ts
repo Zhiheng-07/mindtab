@@ -38,12 +38,10 @@ export async function updatePending(
       const cur = getReq.result as PendingBookmark | undefined
       if (!cur) return reject(new Error(`pending ${id} not found`))
       const next = { ...cur, ...patch }
-      const putReq = s.put(next)
-      putReq.onsuccess = () => resolve()
-      putReq.onerror = () => reject(putReq.error)
+      s.put(next)
+      t.oncomplete = () => resolve()
     }
-    getReq.onerror = () => reject(getReq.error)
-    t.onabort = () => reject(t.error)
+    t.onabort = () => reject(t.error ?? getReq.error)
   })
 }
 

@@ -50,11 +50,10 @@ export async function renameFolder(id: string, name: string): Promise<Folder> {
       const cur = getReq.result as Folder | undefined
       if (!cur) return reject(new Error(`folder ${id} not found`))
       const next: Folder = { ...cur, name: name.trim().slice(0, 8) }
-      const putReq = s.put(next)
-      putReq.onsuccess = () => resolve(next)
-      putReq.onerror = () => reject(putReq.error)
+      s.put(next)
+      t.oncomplete = () => resolve(next)
     }
-    getReq.onerror = () => reject(getReq.error)
+    t.onabort = () => reject(t.error ?? getReq.error)
   })
 }
 

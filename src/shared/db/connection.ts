@@ -107,9 +107,13 @@ export function tx<T>(
         const s = t.objectStore(store)
         const req = fn(s)
         const single = !Array.isArray(req) ? req : req[req.length - 1]
-        single.onsuccess = () => resolve(single.result)
-        single.onerror = () => reject(single.error)
-        t.onerror = () => reject(t.error)
+        // 成功以事务提交为准：单条请求 onsuccess 后事务仍可能 abort（配额、约束、并发冲突）
+        let result: T
+        single.onsuccess = () => {
+          result = single.result
+        }
+        t.oncomplete = () => resolve(result)
+        t.onabort = () => reject(t.error ?? single.error ?? new DOMException('Transaction aborted', 'AbortError'))
       }),
   )
 }
