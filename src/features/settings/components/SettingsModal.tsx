@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { clearAllData } from '@/shared/db'
 import { getPendingIndexBookmarks } from '@/features/bookmarks/db'
-import { exportBookmarksHtml, runImport } from '@/features/sidebar'
+import { describeImportResult, exportBookmarksHtml, runImport } from '@/features/sidebar'
 import { broadcast, MSG } from '@/shared/messages'
 import {
   get as storageGet,
@@ -126,18 +126,9 @@ export function SettingsModal({ open, onClose, focusAi }: Props) {
       const html = await file.text()
       const result = await runImport(html)
       await useBookmarkStore.getState().hydrate()
-      if (result.written > 0 || result.reassigned > 0) {
-        broadcast({ type: MSG.homeChanged })
-        pushToast(
-          'success',
-          `导入：新增 ${result.written} 条，重新归类 ${result.reassigned}`,
-          'import-html'
-        )
-      } else if (result.skipped > 0) {
-        pushToast('info', `全部跳过：${result.skipped} 条已存在`, 'import-html')
-      } else {
-        pushToast('error', '未解析到可导入条目', 'import-no-items')
-      }
+      if (result.written > 0 || result.reassigned > 0) broadcast({ type: MSG.homeChanged })
+      const msg = describeImportResult(result)
+      pushToast(msg.level, msg.text, 'import-html')
     } catch (e) {
       pushToast('error', `导入失败：${(e as Error).message}`, 'import-fail')
     } finally {
