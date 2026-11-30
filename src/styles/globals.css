@@ -53,8 +53,11 @@
   --mt-surface-active:   rgba(25, 25, 25, 0.06);
 
   --mt-error:            #EF4444;
-  --mt-warning:          #F59E0B;
-  --mt-bg-warning:       rgba(245, 158, 11, 0.08);
+  /* 浅色用 amber-700 保证浅底上的文字对比度；深色仍为 amber-500 */
+  --mt-warning:          #B45309;
+  --mt-bg-warning:       rgba(245, 158, 11, 0.12);
+  --mt-toggle-knob-off:  #ffffff;
+  --mt-knob-shadow:      0 1px 3px rgba(0, 0, 0, 0.15);
   --mt-success:          #16A34A;
 
   /* Phase 8: radius shifted up for glass era */
@@ -121,6 +124,7 @@
 /* ── 深色模式 ── */
 .dark,
 [data-theme="dark"] {
+  --mt-warning:          #F59E0B;
   --mt-bg:               #0d0d0d;
   --mt-bg-secondary:     rgba(255, 255, 255, 0.15);
   --mt-text-strong:      #fafafa;
@@ -165,6 +169,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]):not(.light) {
+    --mt-warning:          #F59E0B;
     /* 与 [data-theme="dark"] 完全一致：跟随系统时不得缺 token 或取不同值 */
     --mt-bg:               #0d0d0d;
     --mt-bg-secondary:     rgba(255, 255, 255, 0.15);

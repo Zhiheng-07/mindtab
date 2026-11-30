@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { IconClose } from '@/shared/ui/icons'
 import {
   Dialog,
   DialogCloseButton,
@@ -117,14 +117,14 @@ export function RenameFolderModal({ open, initial, onClose, onSubmit }: Props) {
                 onClick={clearName}
                 className="absolute right-2 top-1/2 -translate-y-1/2 opacity-40 hover:opacity-100 transition-opacity cursor-pointer"
               >
-                <X size={14} />
+                <IconClose size={14} />
               </button>
             )}
           </div>
           {showError ? (
-            <span className="text-xs text-destructive" style={{ marginLeft: 4 }}>超出字数限制</span>
+            <span className="text-[11px] text-destructive" style={{ marginLeft: 4 }}>超出字数限制</span>
           ) : (
-            <span className="text-xs text-muted-foreground self-end" style={{ marginRight: 4 }}>
+            <span className="text-[11px] text-muted-foreground self-end" style={{ marginRight: 4 }}>
               {width}/{WIDTH_MAX}
             </span>
           )}

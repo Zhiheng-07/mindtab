@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, X } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useSearch, type SearchPhase } from '../hooks/useSearch'
 import { touchOpened } from '@/features/bookmarks/db'
 import { useBookmarkStore } from '@/features/bookmarks'
 import { Skeleton } from '@/shared/ui/Skeleton'
-import { IconSearch } from '@/shared/ui/icons'
+import { IconClose, IconSearch } from '@/shared/ui/icons'
 import { RainbowBorder } from './RainbowBorder'
 import { SearchResult } from './SearchResult'
 
@@ -190,7 +190,7 @@ export function SearchBar({ onOpenSettings, insetLeft = 0 }: { onOpenSettings?: 
               pointerEvents: active ? 'auto' : 'none',
               background: 'var(--mt-glass-bg-solid)',
               border: 'none',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04)',
+              boxShadow: 'var(--mt-search-result-shadow)',
               transition: active ? `opacity ${DURATION}ms ${EASE}, transform ${DURATION}ms ${EASE}, max-height ${DURATION}ms ${EASE}` : 'none',
             }}
           >
@@ -212,7 +212,7 @@ export function SearchBar({ onOpenSettings, insetLeft = 0 }: { onOpenSettings?: 
 
             {/* 内层：滚动容器 */}
             <div
-              className="search-panel"
+              data-search-panel=""
               style={{
                 overflowY: 'auto',
                 flex: 1,
@@ -231,8 +231,8 @@ export function SearchBar({ onOpenSettings, insetLeft = 0 }: { onOpenSettings?: 
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     fontSize: 12,
-                    color: '#b45309',
-                    background: 'rgba(245, 158, 11, 0.25)',
+                    color: 'var(--mt-warning)',
+                    background: 'var(--mt-bg-warning)',
                     border: 'none',
                     borderRadius: 'var(--mt-radius-md)',
                     padding: '8px 12px',
@@ -252,7 +252,7 @@ export function SearchBar({ onOpenSettings, insetLeft = 0 }: { onOpenSettings?: 
                           border: 'none',
                           padding: 0,
                           cursor: 'pointer',
-                          color: '#b45309',
+                          color: 'var(--mt-warning)',
                           fontSize: 12,
                           fontWeight: 600,
                           textDecoration: 'underline',
@@ -275,7 +275,7 @@ export function SearchBar({ onOpenSettings, insetLeft = 0 }: { onOpenSettings?: 
                           border: 'none',
                           padding: 0,
                           cursor: 'pointer',
-                          color: '#b45309',
+                          color: 'var(--mt-warning)',
                           fontSize: 12,
                           fontWeight: 600,
                           textDecoration: 'underline',
@@ -529,7 +529,7 @@ function PanelCloseButton({ onClick }: { onClick: () => void }) {
         flexShrink: 0,
       }}
     >
-      <X size={16} />
+      <IconClose size={16} />
     </button>
   )
 }
@@ -548,13 +548,13 @@ function AlertCloseButton({ onClick }: { onClick: () => void }) {
         padding: 2,
         display: 'flex',
         alignItems: 'center',
-        color: '#b45309',
+        color: 'var(--mt-warning)',
         opacity: hovered ? 1 : 0.6,
         transition: 'opacity 200ms ease',
         flexShrink: 0,
       }}
     >
-      <X size={14} />
+      <IconClose size={14} />
     </button>
   )
 }
@@ -593,7 +593,7 @@ function InputClearButton({ onClick }: { onClick: () => void }) {
         flexShrink: 0,
       }}
     >
-      <X size={14} />
+      <IconClose size={14} />
     </button>
   )
 }

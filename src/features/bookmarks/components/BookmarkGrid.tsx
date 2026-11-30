@@ -7,7 +7,9 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import type { Bookmark } from '@/shared/db'
 import { IconPlus } from '@/shared/ui/icons'
+import { CARD_GRID_GAP, CARD_MIN_HEIGHT, CARD_RADIUS } from '@/shared/ui/cardMetrics'
 import { BookmarkCard } from './BookmarkCard'
+import { Button } from '@/shared/ui/button'
 
 const PAGE_SIZE = 20
 
@@ -72,10 +74,10 @@ export function BookmarkGrid({
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-            columnGap: 14,
-            rowGap: 14,
+            columnGap: CARD_GRID_GAP,
+            rowGap: CARD_GRID_GAP,
             alignItems: 'start',
-            gridAutoRows: 'minmax(149px, auto)',
+            gridAutoRows: `minmax(${CARD_MIN_HEIGHT}px, auto)`,
           }}
         >
           {show.map((b) => (
@@ -149,13 +151,13 @@ function AddCard({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="添加网址"
       style={{
-        minHeight: 149,
+        minHeight: CARD_MIN_HEIGHT,
         height: '100%',
         background: 'var(--mt-glass-bg)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+        backdropFilter: 'var(--mt-glass-blur)',
+        WebkitBackdropFilter: 'var(--mt-glass-blur)',
         border: '1px dashed var(--mt-border)',
-        borderRadius: 22,
+        borderRadius: CARD_RADIUS,
         color: 'var(--mt-text-muted)',
         cursor: 'pointer',
         fontSize: 14,
@@ -217,13 +219,7 @@ function EmptyState({ onAddUrl }: { onAddUrl: () => void }) {
         点击 MindTab 扩展图标，或在网页上右键选择 MindTab<br />
         即可收藏当前网址
       </div>
-      <button
-        type="button"
-        onClick={onAddUrl}
-        className="h-[32px] rounded-[12px] bg-[var(--mt-accent)] px-[12px] text-[13px] font-medium text-[var(--mt-accent-fg)] transition-opacity hover:opacity-[0.82]"
-      >
-        添加网址
-      </button>
+      <Button onClick={onAddUrl}>添加网址</Button>
     </div>
   )
 }

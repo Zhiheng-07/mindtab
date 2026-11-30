@@ -50,7 +50,7 @@ export function PrivacyModal({ open, onAgree, onDismiss }: Props) {
           expanded={privacyExpanded}
           onToggle={() => setPrivacyExpanded((v) => !v)}
         >
-          <ul className="text-xs leading-7 text-muted-foreground list-disc pl-5">
+          <ul className="list-disc pl-[20px] text-[12px] leading-[24px] text-muted-foreground">
             <li>收藏内容（URL/标题/摘要）保存在 IndexedDB，不上传服务器</li>
             <li>设置项保存在 chrome.storage.local</li>
             <li>AI 索引/搜索请求从浏览器直接发送给你自己配置的 AI 服务商，MindTab 不设中转服务器</li>
@@ -63,14 +63,14 @@ export function PrivacyModal({ open, onAgree, onDismiss }: Props) {
           expanded={termsExpanded}
           onToggle={() => setTermsExpanded((v) => !v)}
         >
-          <ul className="text-xs leading-7 text-muted-foreground list-disc pl-5">
+          <ul className="list-disc pl-[20px] text-[12px] leading-[24px] text-muted-foreground">
             <li>合规使用：勿用 MindTab 收藏违反所在地法律的内容</li>
             <li>责任界定：网络/AI 异常导致的数据延迟由你自行评估</li>
             <li>V0.1 早期版本，后续更新需重新确认</li>
           </ul>
         </Collapsible>
 
-        <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+        <label className="flex cursor-pointer select-none items-center gap-[8px] text-[13px]">
           <input
             type="checkbox"
             checked={agreed}
@@ -107,7 +107,7 @@ function Collapsible({
     <div className="border rounded-md overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-medium hover:bg-accent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+        className="w-full flex items-center justify-between px-[16px] py-[10px] text-[13px] font-medium hover:bg-accent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
       >
         <span>{title}</span>
         <ChevronDown

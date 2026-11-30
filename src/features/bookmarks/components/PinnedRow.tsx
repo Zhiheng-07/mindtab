@@ -40,7 +40,8 @@ export function PinnedRow({ items, onOpen, onTogglePin, onDelete, onGroup }: Pro
           aria-label="置顶书签"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 78px), 1fr))',
+            // 固定列宽（约 140 一列，1440 宽时 7 列，与线上和视觉终稿一致）；auto-fill 保留空列，少量置顶时不会被拉散
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 120px), 1fr))',
             rowGap: 20,
             columnGap: 12,
             padding: '8px 0 36px',

@@ -7,7 +7,7 @@ import type { ScopeDrop } from '@/shared/dnd'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
-import { IconPlus } from '@/shared/ui/icons'
+import { IconChevronDown, IconPlus } from '@/shared/ui/icons'
 import { cn } from '@/shared/lib/utils'
 
 type QuickScope = { id: string; label: string; depth: number; drop: ScopeDrop }
@@ -44,8 +44,8 @@ export function GroupQuickBar({ groupActions }: { groupActions: GroupActions }) 
     const el = root.current
     if (!el) return
     const observer = new ResizeObserver(([entry]) => {
-      // Reserve space for “全部 / 更多 / 添加” and their gaps. Long names remain single-line.
-      setCapacity(Math.max(0, Math.min(4, Math.floor((entry.contentRect.width - 190) / 104))))
+      // 预留「全部」「更多」「添加」及间距约 240；每个直显项按最长 96 + 间距 24 的常见宽度约 112 估算，长名单行省略
+      setCapacity(Math.max(0, Math.min(4, Math.floor((entry.contentRect.width - 240) / 112))))
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -56,7 +56,7 @@ export function GroupQuickBar({ groupActions }: { groupActions: GroupActions }) 
   const canAdd = groups.length < GROUP_LIMIT
 
   return (
-    <nav ref={root} aria-label="快速切换分组" className="flex min-w-[154px] flex-1 items-center gap-2">
+    <nav ref={root} aria-label="快速切换分组" className="flex min-w-[154px] flex-1 items-center gap-[24px]">
       <button type="button" className={quickClass(active === 'all')} aria-current={active === 'all' ? 'true' : undefined} onClick={() => pick('all')}>全部</button>
       {visible.map((item) => (
         <QuickButton key={item.id} item={item} selected={active === item.id} onPick={() => pick(item.id)} />
@@ -65,11 +65,12 @@ export function GroupQuickBar({ groupActions }: { groupActions: GroupActions }) 
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <button type="button" aria-label={`更多分组，${overflow.length} 项`} aria-current={activeInOverflow ? 'true' : undefined}
-              className={cn('h-7 shrink-0 rounded-md border px-2 text-xs whitespace-nowrap hover:bg-muted', activeInOverflow && 'bg-muted')}>
+              className={cn(QUICK_CONTROL, 'text-[var(--mt-text-primary)]', activeInOverflow && 'bg-[var(--mt-surface-active)]')}>
+              <IconChevronDown size={14} />
               更多 <span className="hidden min-[390px]:inline">· {overflow.length}</span>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="max-h-[min(50vh,320px)] min-w-36 overflow-y-auto">
+          <DropdownMenuContent align="start" className="max-h-[min(50vh,320px)] min-w-[240px] overflow-y-auto">
             {overflow.map((item) => (
               <DropdownMenuItem key={item.id} aria-current={active === item.id ? 'true' : undefined} onSelect={() => pick(item.id)}>
                 <span className="max-w-56 truncate" style={{ paddingLeft: Math.min(item.depth, 6) * 10 }} title={item.label}>{item.label}</span>
@@ -83,16 +84,19 @@ export function GroupQuickBar({ groupActions }: { groupActions: GroupActions }) 
   )
 }
 
+// 规格（docs/DESIGN.md「筛选栏」）：Tab 13px、间距 24，选中 500 + 2px 下划线；更多 / 添加为高 32 的描边按钮
 const quickClass = (selected: boolean) => cn(
-  'h-8 min-w-0 max-w-24 shrink-0 truncate border-b border-transparent px-1 text-[13px] text-muted-foreground hover:text-foreground',
+  'h-[34px] min-w-0 max-w-[96px] shrink-0 truncate border-b-2 border-transparent text-[13px] text-muted-foreground hover:text-foreground',
   selected && 'border-b-foreground font-medium text-foreground',
 )
+
+const QUICK_CONTROL = 'flex h-[32px] shrink-0 items-center gap-[6px] whitespace-nowrap rounded-[12px] border border-[var(--mt-border)] px-[12px] text-[13px] transition-colors hover:bg-[var(--mt-surface-hover)]'
 
 function QuickButton({ item, selected, onPick }: { item: QuickScope; selected: boolean; onPick: () => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: `quick:${item.id}`, data: { scopeDrop: item.drop } })
   return (
     <button ref={setNodeRef} type="button" title={item.label} data-quick-scope={item.id}
-      aria-current={selected ? 'true' : undefined} className={cn(quickClass(selected), isOver && 'rounded-md bg-muted ring-1 ring-current')} onClick={onPick}>
+      aria-current={selected ? 'true' : undefined} className={cn(quickClass(selected), isOver && 'rounded-[8px] bg-[var(--mt-surface-hover)] ring-1 ring-current')} onClick={onPick}>
       {item.label}
     </button>
   )
@@ -101,9 +105,9 @@ function QuickButton({ item, selected, onPick }: { item: QuickScope; selected: b
 function QuickAdd({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'quick-create-group', disabled, data: { scopeDrop: { kind: 'create' } } })
   return (
-    <button ref={setNodeRef} type="button" className={cn('flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50', isOver && 'ring-1 ring-current')}
+    <button ref={setNodeRef} type="button" className={cn(QUICK_CONTROL, 'text-[var(--mt-text-muted)] disabled:opacity-50', isOver && 'ring-1 ring-current')}
       aria-label="添加分组" title={disabled ? `已达 ${GROUP_LIMIT} 个自定义分组上限` : '添加分组'} disabled={disabled} onClick={onClick}>
-      <IconPlus size={12} /> 添加
+      <IconPlus size={14} /> 添加
     </button>
   )
 }

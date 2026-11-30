@@ -11,6 +11,7 @@ import {
 import { IconClose } from '@/shared/ui/icons'
 import { describeImportResult, useImport } from '@/features/sidebar'
 import { useToastStore } from '@/features/toast'
+import { Button } from '@/shared/ui/button'
 
 export function ImportGuideCard() {
   const [visible, setVisible] = useState(false)
@@ -83,21 +84,10 @@ export function ImportGuideCard() {
                 if (f) void handleImportFile(f)
               }}
             />
-            <button
-              type="button"
-              onClick={handleImportClick}
-              className="h-[32px] shrink-0 rounded-[12px] bg-[var(--mt-accent)] px-[12px] text-[13px] font-medium text-[var(--mt-accent-fg)] transition-opacity hover:opacity-[0.82]"
-            >
-              导入书签
-            </button>
-            <button
-              type="button"
-              aria-label="关闭引导"
-              onClick={dismiss}
-              className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[12px] text-[var(--mt-text-muted)] transition-colors hover:bg-[var(--mt-surface-hover)]"
-            >
+            <Button className="shrink-0" onClick={handleImportClick}>导入书签</Button>
+            <Button variant="ghost" size="icon" className="shrink-0 text-[var(--mt-text-muted)]" aria-label="关闭引导" onClick={dismiss}>
               <IconClose size={16} />
-            </button>
+            </Button>
           </div>
         </motion.div>
       )}

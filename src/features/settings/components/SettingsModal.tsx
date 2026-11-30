@@ -248,7 +248,7 @@ export function SettingsModal({ open, onClose, focusAi, homeCard }: Props) {
               {/* ── 数据 ── */}
               <Section title="数据管理">
                 <Row label="导入书签 HTML">
-                  <Button variant="outline" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleImportClick} disabled={importBusy}>
+                  <Button variant="outline" className="active:scale-[0.96]" onClick={handleImportClick} disabled={importBusy}>
                     {importBusy ? '导入中…' : '选择文件'}
                   </Button>
                   <input
@@ -264,17 +264,17 @@ export function SettingsModal({ open, onClose, focusAi, homeCard }: Props) {
                   />
                 </Row>
                 <Row label="导出书签 HTML">
-                  <Button variant="outline" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleExport} disabled={exportBusy}>
+                  <Button variant="outline" className="active:scale-[0.96]" onClick={handleExport} disabled={exportBusy}>
                     {exportBusy ? '导出中…' : '导出'}
                   </Button>
                 </Row>
                 <Row label="重新索引待索引项">
-                  <Button variant="outline" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleReindex} disabled={reindexBusy}>
+                  <Button variant="outline" className="active:scale-[0.96]" onClick={handleReindex} disabled={reindexBusy}>
                     {reindexBusy ? '请求中…' : '立即重试'}
                   </Button>
                 </Row>
                 <Row label="清空所有数据" hint="删除全部书签、文件夹、分组与索引">
-                  <Button disabled={importBusy} variant="destructive" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleClearAll}>
+                  <Button disabled={importBusy} variant="destructive" className="active:scale-[0.96]" onClick={handleClearAll}>
                     清空
                   </Button>
                 </Row>
@@ -338,10 +338,10 @@ function Toggle({
           left: value ? 21 : 3,
           width: 16,
           height: 16,
-          background: value ? 'var(--mt-toggle-knob)' : '#ffffff',
+          background: value ? 'var(--mt-toggle-knob)' : 'var(--mt-toggle-knob-off)',
           borderRadius: '50%',
           transition: 'left 150ms ease',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
+          boxShadow: 'var(--mt-knob-shadow)',
         }}
       />
     </button>

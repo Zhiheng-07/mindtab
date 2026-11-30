@@ -40,7 +40,7 @@ function GroupDialogBody({ actions, state, busy, setBusy }: {
 
   return (
     <>
-    <DialogHeader>
+    <DialogHeader className="flex-col items-start gap-[8px]">
       <DialogTitle>{title}</DialogTitle>
       <DialogDescription>
         {state.type === 'assign' ? '选择分组可加入或移出，不改变书签原来的文件夹。'
@@ -50,18 +50,18 @@ function GroupDialogBody({ actions, state, busy, setBusy }: {
     {state.type === 'assign' ? (
       <>
         <div className="flex max-h-[40vh] flex-col gap-1 overflow-y-auto">
-          {groups.length === 0 && <p className="text-sm text-muted-foreground">还没有自定义分组</p>}
+          {groups.length === 0 && <p className="text-[13px] text-muted-foreground">还没有自定义分组</p>}
           {groups.map((g) => {
             const included = bookmark?.groupIds?.includes(g.id) ?? false
             return (
               <Button key={g.id} variant="ghost" className="justify-between" aria-pressed={included}
                 disabled={!bookmark} aria-disabled={busy || undefined} onClick={() => void run(() => actions.change(bookmark!.id, g.id, !included))}>
-                <span className="truncate">{g.name}</span><span className="text-xs text-muted-foreground">{included ? '移出' : '加入'}</span>
+                <span className="truncate">{g.name}</span><span className="text-[12px] text-muted-foreground">{included ? '移出' : '加入'}</span>
               </Button>
             )
           })}
         </div>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={actions.close} disabled={busy}>完成</Button>
           <Button disabled={busy || !bookmark || groups.length >= GROUP_LIMIT} onClick={() => actions.create(bookmark!.id)}>新建分组</Button>
@@ -70,7 +70,7 @@ function GroupDialogBody({ actions, state, busy, setBusy }: {
     ) : (
       <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) void run(() => actions.submitName(name)) }} className="flex flex-col gap-4">
         <Input aria-label="分组名称" placeholder="例如：设计参考" value={name} onChange={(e) => setName(e.target.value)} autoFocus disabled={busy} />
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={actions.close} disabled={busy}>取消</Button>
           <Button type="submit" disabled={busy || !name.trim()}>{state.type === 'create' ? '创建' : '保存'}</Button>

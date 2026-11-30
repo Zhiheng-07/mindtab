@@ -33,7 +33,7 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
   }, [])
 
   return (
-    <DropdownMenu defaultOpen onOpenChange={(o) => !o && onClose()}>
+    <DropdownMenu modal={false} defaultOpen onOpenChange={(o) => !o && onClose()}>
       <DropdownMenuTrigger asChild>
         <button
           ref={triggerRef}
@@ -50,7 +50,7 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
           }}
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-36">
+      <DropdownMenuContent align="start">
         {items.map((it) => (
           <DropdownMenuItem
             key={it.key}

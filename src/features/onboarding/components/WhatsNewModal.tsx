@@ -50,9 +50,9 @@ export function WhatsNewModal({ open, onClose }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-center text-lg">
+          <DialogTitle className="text-center">
             MindTab V{CURRENT_VERSION} 更新
           </DialogTitle>
         </DialogHeader>
@@ -60,10 +60,10 @@ export function WhatsNewModal({ open, onClose }: Props) {
         <div className="space-y-4 py-2">
           {UPDATES.map((item) => (
             <div key={item.title} className="flex gap-3">
-              <span className="text-xl shrink-0">{item.emoji}</span>
+              <span className="shrink-0 text-[18px] leading-[21px]">{item.emoji}</span>
               <div>
-                <p className="font-medium text-sm">{item.title}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{item.desc}</p>
+                <p className="text-[14px] font-medium">{item.title}</p>
+                <p className="mt-[2px] text-[12px] text-muted-foreground">{item.desc}</p>
               </div>
             </div>
           ))}

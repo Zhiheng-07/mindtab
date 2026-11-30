@@ -6,6 +6,7 @@ import { ContextMenu, type ContextMenuItem } from '@/shared/ui/ContextMenu'
 import { Favicon } from '@/shared/ui/Favicon'
 
 import { BookmarkGroupButton } from './BookmarkGroupButton'
+import { CARD_MIN_HEIGHT, CARD_PADDING, CARD_RADIUS } from '@/shared/ui/cardMetrics'
 
 const HOVER_DELAY = 300
 const SUMMARY_MAX = 100
@@ -83,7 +84,7 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
       : item.summary
 
   // Negative margin = card's growth contribution to grid (summary height + flex gap)
-  const compensateH = showSummary && summary && summaryNaturalH > 0 ? summaryNaturalH + 10 : 0
+  const compensateH = showSummary && summary && summaryNaturalH > 0 ? summaryNaturalH + 12 : 0
 
   return (
     <>
@@ -99,13 +100,14 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
         style={{
           position: 'relative',
           zIndex: hovered ? 10 : 1,
-          borderRadius: 22,
-          padding: '14px 16px',
+          // 规格（DESIGN.md / Figma 书签卡片）：圆角 24、内边距 16；图标行→标题 12、标题→域名 2、域名→标签 16
+          borderRadius: CARD_RADIUS,
+          padding: CARD_PADDING,
           display: 'flex',
           flexDirection: 'column',
-          gap: 10,
+          gap: 12,
           cursor: 'pointer',
-          minHeight: 149,
+          minHeight: CARD_MIN_HEIGHT,
           marginBottom: compensateH > 0 ? -compensateH : undefined,
           transform: hovered ? 'translateY(-4px)' : 'translateY(0)',
           background: hovered ? 'var(--mt-glass-bg-hover)' : undefined,
@@ -143,7 +145,7 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
         <BookmarkGroupButton
           title={item.title || item.domain}
           onSelect={(trigger) => onGroup(item.id, trigger)}
-          className="absolute top-3 right-4"
+          className="absolute top-[16px] right-[16px]"
         />
 
         {/* Row 3: Domain — 紧跟标题，缩小间距 */}
@@ -154,7 +156,7 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
-            marginTop: -8,
+            marginTop: -10,
           }}
         >
           {item.domain}
@@ -162,7 +164,7 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
 
         {/* Row 4: Tags — 滚动驱动横向轮播 */}
         {item.tags.length > 0 && (
-          <div ref={tagsOuterRef} style={{ overflow: 'hidden', marginTop: 10 }}>
+          <div ref={tagsOuterRef} style={{ overflow: 'hidden', marginTop: 4 }}>
             <div
               ref={tagsInnerRef}
               style={{
@@ -183,8 +185,8 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
                     padding: '2px 8px',
                     borderRadius: 'var(--mt-radius-sm)',
                     border: '1px solid var(--mt-tag-border)',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
+                    backdropFilter: 'var(--mt-glass-blur)',
+                    WebkitBackdropFilter: 'var(--mt-glass-blur)',
                     flexShrink: 0,
                     whiteSpace: 'nowrap',
                   }}
@@ -207,7 +209,7 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
             maxHeight: showSummary && summary ? summaryNaturalH : 0,
             overflow: 'hidden',
             // counter flex gap when collapsed so card has no extra space
-            marginTop: showSummary && summary ? 0 : -10,
+            marginTop: showSummary && summary ? 0 : -12,
             transition:
               'opacity 280ms cubic-bezier(0.4, 0, 0.2, 1), max-height 280ms cubic-bezier(0.4, 0, 0.2, 1), margin-top 280ms cubic-bezier(0.4, 0, 0.2, 1)',
           }}
@@ -219,8 +221,8 @@ export function BookmarkCard({ item, onOpen, onTogglePin, onDelete, onGroup }: P
           <span
             style={{
               position: 'absolute',
-              bottom: 10,
-              right: 14,
+              bottom: 16,
+              right: 16,
               fontSize: 11,
               color: aiConfigured
                 ? item.indexStatus === 'pending'

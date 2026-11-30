@@ -32,7 +32,7 @@ export function SearchResult({ item, onSelect, selected = false }: Props) {
         borderColor: hot ? 'var(--mt-border-hover)' : undefined,
         boxShadow: hot ? 'var(--mt-search-result-shadow)' : 'none',
         background: hot ? 'var(--mt-search-result-bg-hover)' : 'var(--mt-search-result-bg)',
-        backdropFilter: hot ? 'blur(7px) saturate(1.4)' : 'none',
+        backdropFilter: hot ? 'var(--mt-glass-blur)' : 'none',
         transition: 'border-color 150ms ease, box-shadow 150ms ease, background 150ms ease, backdrop-filter 150ms ease',
       }}
     >

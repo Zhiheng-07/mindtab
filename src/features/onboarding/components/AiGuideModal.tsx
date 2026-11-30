@@ -41,14 +41,14 @@ export function AiGuideModal({ open, onClose }: Props) {
 
         <AiSettingsSection variant="guide" onSaved={onClose} />
 
-        <p className="text-xs text-muted-foreground -mt-1">
+        <p className="-mt-[4px] text-[12px] text-muted-foreground">
           保存时浏览器会请求访问该厂商的域名，请点击「允许」。
         </p>
 
         <button
           type="button"
           onClick={onClose}
-          className="mx-auto text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:underline"
+          className="mx-auto text-[13px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:underline"
         >
           稍后再说
         </button>

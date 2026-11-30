@@ -312,8 +312,7 @@ export function AiSettingsSection({ variant = 'settings', onSaved }: Props = {})
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
-              size="sm"
-              className="rounded-full active:scale-[0.98] gap-1.5"
+              className="active:scale-[0.98] gap-1.5"
             >
               {provider === 'custom' ? '自定义' : (presetOf(provider)?.label ?? provider)}
               <ChevronDown size={14} className="opacity-60" />
@@ -446,7 +445,7 @@ export function AiSettingsSection({ variant = 'settings', onSaved }: Props = {})
                     zIndex: 300,
                     marginTop: 2,
                     borderRadius: 'var(--mt-radius-md)',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
+                    boxShadow: 'var(--mt-shadow-hover)',
                     maxHeight: 200,
                     overflowY: 'auto',
                   }}
@@ -484,7 +483,7 @@ export function AiSettingsSection({ variant = 'settings', onSaved }: Props = {})
                           }}
                           className={
                             m === model
-                              ? 'bg-[var(--mt-bg-tertiary)] hover:bg-[var(--mt-surface-hover)] transition-colors'
+                              ? 'bg-[var(--mt-surface-active)] hover:bg-[var(--mt-surface-hover)] transition-colors'
                               : 'bg-transparent hover:bg-[var(--mt-surface-hover)] transition-colors'
                           }
                           onMouseDown={() => {
@@ -503,8 +502,7 @@ export function AiSettingsSection({ variant = 'settings', onSaved }: Props = {})
             </div>
             <Button
               variant="outline"
-              size="sm"
-              className="rounded-full active:scale-[0.96] shrink-0"
+              className="active:scale-[0.96] shrink-0"
               onClick={handleFetchModels}
               disabled={fetchingModels || testing || saving}
             >
@@ -530,16 +528,14 @@ export function AiSettingsSection({ variant = 'settings', onSaved }: Props = {})
       >
         <Button
           variant="outline"
-          size="sm"
-          className="rounded-full active:scale-[0.96]"
+          className="active:scale-[0.96]"
           onClick={handleTest}
           disabled={testing || saving}
         >
           {testing ? '测试中…' : '测试连接'}
         </Button>
         <Button
-          size="sm"
-          className="rounded-full active:scale-[0.96]"
+          className="active:scale-[0.96]"
           onClick={handleSave}
           disabled={testing || saving}
         >

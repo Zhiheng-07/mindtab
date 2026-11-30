@@ -3,6 +3,8 @@
 // 规格见 docs/DESIGN.md 与 Figma 终稿 07 / 08：玻璃卡片圆角 24、内边距 24，标题 14/500，
 // 标题到说明 8、说明到按钮 16；「重试」为次要纯文字按钮（高 32、圆角 12、悬停底色）。
 
+import { Button } from '@/shared/ui/button'
+
 interface Props {
   status: 'blocked' | 'error'
   onRetry: () => void
@@ -30,13 +32,9 @@ export function LibraryStatusPanel({ status, onRetry }: Props) {
     >
       <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--mt-text-strong)' }}>{copy.title}</div>
       <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--mt-text-muted)' }}>{copy.body}</div>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-[8px] h-[32px] rounded-[12px] px-[12px] text-[13px] font-medium text-[var(--mt-text-primary)] transition-colors hover:bg-[var(--mt-surface-hover)]"
-      >
+      <Button variant="ghost" className="mt-[8px]" onClick={onRetry}>
         重试
-      </button>
+      </Button>
     </div>
   )
 }

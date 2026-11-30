@@ -63,53 +63,5 @@ export function Row({
   )
 }
 
-export function Segmented({
-  value,
-  options,
-  onChange,
-  wrap,
-}: {
-  value: string
-  options: { value: string; label: string }[]
-  onChange: (v: string) => void
-  wrap?: boolean
-}) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexWrap: wrap ? 'wrap' : undefined,
-        background: 'var(--mt-bg-secondary)',
-        border: '1px solid var(--mt-border)',
-        borderRadius: 'var(--mt-radius-md)',
-        padding: 2,
-        gap: wrap ? 2 : undefined,
-      }}
-    >
-      {options.map((o) => {
-        const active = o.value === value
-        return (
-          <button
-            key={o.value}
-            onClick={() => onChange(o.value)}
-            className={
-              active
-                ? 'bg-[var(--mt-glass-bg-solid)] text-[var(--mt-text-strong)] font-medium'
-                : 'bg-transparent text-[var(--mt-text-muted)] hover:bg-[var(--mt-surface-hover)] hover:text-[var(--mt-text-secondary)]'
-            }
-            style={{
-              padding: '4px 12px',
-              fontSize: 12,
-              border: 'none',
-              borderRadius: 'var(--mt-radius-sm)',
-              cursor: 'pointer',
-              transition: 'background 120ms ease, color 120ms ease',
-            }}
-          >
-            {o.label}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
+// 分段器已收为全站唯一实现
+export { Segmented } from '@/shared/ui/segmented'
