@@ -4,6 +4,6 @@
 
 export type { IndexStatus, Bookmark, PendingBookmark, Folder, Group } from './types'
 export { scopeKey, groupScope, groupIdOf } from './types'
-export { openDB, tx } from './connection'
+export { openDB, tx, onDBBlocked } from './connection'
 export { applyIndex, findByUrl, clearAllData } from './crossTable'
 export { withLibraryTreeLock } from './libraryLock'

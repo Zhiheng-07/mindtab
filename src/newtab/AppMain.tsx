@@ -8,6 +8,7 @@ import { useAiConfiguredState } from '@/shared/lib/aiStatus'
 import {
   BookmarkGrid,
   PinnedRow,
+  LibraryStatusPanel,
   type ContentTypeFilter,
 } from '@/features/bookmarks'
 import { FilterBar } from '@/features/filter'
@@ -19,6 +20,8 @@ interface AppMainProps {
   isEmpty: boolean
   allPinned: boolean
   loading: boolean
+  dbStatus: 'ok' | 'blocked' | 'error'
+  onRetryLibrary: () => void
   filter: ContentTypeFilter
   pinned: Bookmark[]
   visible: Bookmark[]
@@ -35,6 +38,8 @@ export function AppMain({
   isEmpty,
   allPinned,
   loading,
+  dbStatus,
+  onRetryLibrary,
   filter,
   pinned,
   visible,
@@ -58,45 +63,51 @@ export function AppMain({
           onClose={() => setBannerDismissed(true)}
         />
       )}
-      <ImportGuideCard />
-      <PinnedRow
-        items={pinned}
-        onOpen={onOpen}
-        onTogglePin={onTogglePin}
-        onDelete={onDelete}
-      />
-      {!isEmpty && !allPinned && (
-        <div
-          ref={filterBarRef}
-          style={{
-            opacity: filterPinned ? 0 : 1,
-            transform: filterPinned ? 'translateY(-6px)' : 'translateY(0)',
-            transition: filterPinned
-              ? 'opacity 120ms cubic-bezier(0.4, 0, 1, 1), transform 120ms cubic-bezier(0.4, 0, 1, 1)'
-              : 'opacity 200ms cubic-bezier(0.16, 1, 0.3, 1), transform 200ms cubic-bezier(0.16, 1, 0.3, 1)',
-          }}
-        >
-          <FilterBar />
-        </div>
-      )}
-      {loading ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3.5">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <SkeletonCard key={i} />
-          ))}
-        </div>
+      {dbStatus !== 'ok' ? (
+        <LibraryStatusPanel status={dbStatus} onRetry={onRetryLibrary} />
       ) : (
-        !allPinned && (
-          <BookmarkGrid
-            items={visible}
-            loading={loading}
-            isFiltered={filter !== 'all'}
+        <>
+          <ImportGuideCard />
+          <PinnedRow
+            items={pinned}
             onOpen={onOpen}
             onTogglePin={onTogglePin}
             onDelete={onDelete}
-            onAddUrl={onAddUrl}
           />
-        )
+          {!isEmpty && !allPinned && (
+            <div
+              ref={filterBarRef}
+              style={{
+                opacity: filterPinned ? 0 : 1,
+                transform: filterPinned ? 'translateY(-6px)' : 'translateY(0)',
+                transition: filterPinned
+                  ? 'opacity 120ms cubic-bezier(0.4, 0, 1, 1), transform 120ms cubic-bezier(0.4, 0, 1, 1)'
+                  : 'opacity 200ms cubic-bezier(0.16, 1, 0.3, 1), transform 200ms cubic-bezier(0.16, 1, 0.3, 1)',
+              }}
+            >
+              <FilterBar />
+            </div>
+          )}
+          {loading ? (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3.5">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <SkeletonCard key={i} />
+              ))}
+            </div>
+          ) : (
+            !allPinned && (
+              <BookmarkGrid
+                items={visible}
+                loading={loading}
+                isFiltered={filter !== 'all'}
+                onOpen={onOpen}
+                onTogglePin={onTogglePin}
+                onDelete={onDelete}
+                onAddUrl={onAddUrl}
+              />
+            )
+          )}
+        </>
       )}
     </main>
   )

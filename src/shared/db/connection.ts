@@ -10,6 +10,15 @@ const BRIDGE_RECOVERY_VERSION = 4
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
+// 打开请求被其它标签页的旧连接阻塞时通知 UI（显示等待提示，不显示空库）
+const blockedListeners = new Set<() => void>()
+export function onDBBlocked(fn: () => void): () => void {
+  blockedListeners.add(fn)
+  return () => {
+    blockedListeners.delete(fn)
+  }
+}
+
 export function openDB(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise
   dbPromise = new Promise((resolve, reject) => {
@@ -66,6 +75,7 @@ export function openDB(): Promise<IDBDatabase> {
     req.onblocked = () => {
       // 其它 tab 持有旧版本连接 → 升级被阻塞。多 tab 打开 newtab 时可能发生。
       console.warn('[MindTab] DB upgrade blocked: 有其它标签页持有旧连接，请关闭后重试')
+      blockedListeners.forEach((fn) => fn())
     }
     const fail = (error: unknown) => { dbPromise = null; reject(error) }
     const connect = (db: IDBDatabase) => {

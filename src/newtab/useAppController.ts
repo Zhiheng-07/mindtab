@@ -12,6 +12,8 @@ export function useAppController() {
   const filterBarRef = useRef<HTMLDivElement>(null)
 
   const loading = useBookmarkStore((s) => s.loading)
+  const dbStatus = useBookmarkStore((s) => s.dbStatus)
+  const retryHydrate = useBookmarkStore((s) => s.retryHydrate)
   const bookmarks = useBookmarkStore((s) => s.bookmarks)
   const folders = useBookmarkStore((s) => s.folders)
   const filter = useBookmarkStore((s) => s.filter)
@@ -25,7 +27,8 @@ export function useAppController() {
   const touch = useBookmarkStore((s) => s.touch)
   const pushToast = useToastStore((s) => s.pushToast)
 
-  const isEmpty = !loading && bookmarks.length === 0
+  // 数据库不可用时不算空库：避免引导用户导入或清空
+  const isEmpty = !loading && dbStatus === 'ok' && bookmarks.length === 0
 
   const pinned = useMemo(
     () => computePinned(bookmarks, activeFolderId, folders),
@@ -97,6 +100,8 @@ export function useAppController() {
         : (folders.find((f) => f.id === activeFolderId)?.name ?? '文件夹')
 
   return {
+    dbStatus,
+    retryHydrate,
     // 状态
     loading,
     filter,

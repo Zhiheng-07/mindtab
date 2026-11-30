@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { type Bookmark, type Folder, type Group, scopeKey, groupIdOf } from '@/shared/db'
+import { type Bookmark, type Folder, type Group, scopeKey, groupIdOf, onDBBlocked } from '@/shared/db'
 import {
   deleteBookmark as dbDeleteBookmark,
   moveBookmark as dbMoveBookmark,
@@ -26,6 +26,9 @@ interface BookmarkState {
   folders: Folder[]
   groups: Group[]
   loading: boolean
+  /** 本机数据库状态：blocked = 等待其它标签页释放旧连接；error = 读取失败。非 ok 时不得显示空库 */
+  dbStatus: 'ok' | 'blocked' | 'error'
+  retryHydrate: () => Promise<void>
   filter: ContentTypeFilter
   sort: SortKey
   activeFolderId: FolderScope
@@ -54,6 +57,7 @@ export const useBookmarkStore = create<BookmarkState>((set, get) => ({
   folders: [],
   groups: [],
   loading: true,
+  dbStatus: 'ok',
   filter: 'all',
   sort: 'recent',
   activeFolderId: 'all',
@@ -63,15 +67,33 @@ export const useBookmarkStore = create<BookmarkState>((set, get) => ({
     const isInitial = get().bookmarks.length === 0 && get().loading
     if (isInitial) set({ loading: true })
     const seq = ++hydrateSeq
-    const data = await readHomeData()
+    const offBlocked = onDBBlocked(() => {
+      if (seq === hydrateSeq) set({ dbStatus: 'blocked' })
+    })
+    let data: Awaited<ReturnType<typeof readHomeData>>
+    try {
+      data = await readHomeData()
+    } catch (err) {
+      console.error('[MindTab] 读取本机数据失败', err)
+      // 保持 loading，不把读取失败当成空库
+      if (seq === hydrateSeq) set({ dbStatus: 'error' })
+      return
+    } finally {
+      offBlocked()
+    }
     if (seq !== hydrateSeq) return
     set((s) => {
       const scope = s.activeFolderId
       const groupId = groupIdOf(scope)
       const valid = scope === 'all' || scope === null
         || (groupId ? data.groups.some((g) => g.id === groupId) : data.folders.some((f) => f.id === scope))
-      return { ...data, loading: false, ...(valid ? {} : { activeFolderId: 'all' as const, filter: 'all' as const }) }
+      return { ...data, loading: false, dbStatus: 'ok' as const, ...(valid ? {} : { activeFolderId: 'all' as const, filter: 'all' as const }) }
     })
+  },
+
+  retryHydrate: async () => {
+    if (get().dbStatus === 'error') set({ dbStatus: 'ok', loading: true })
+    await get().hydrate()
   },
 
   hydrateFolders: async () => {

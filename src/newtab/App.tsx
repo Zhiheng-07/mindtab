@@ -84,6 +84,8 @@ export function App() {
               isEmpty={app.isEmpty}
               allPinned={app.allPinned}
               loading={app.loading}
+              dbStatus={app.dbStatus}
+              onRetryLibrary={() => void app.retryHydrate()}
               filter={app.filter}
               pinned={app.pinned}
               visible={app.visible}
@@ -95,7 +97,7 @@ export function App() {
             />
 
             <PendingPanel />
-            {!app.isEmpty && <SearchBar onOpenSettings={onOpenSettings} />}
+            {!app.isEmpty && app.dbStatus === 'ok' && <SearchBar onOpenSettings={onOpenSettings} />}
 
             <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
