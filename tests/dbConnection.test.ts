@@ -1,4 +1,4 @@
-// 数据层：事务完成判定 + v3 / v4 兼容打开（0.2.9 兼容准备版）
+// 数据层：事务完成判定 + v3 → v4 升级（0.3.0 新增 groups 表）
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -51,14 +51,42 @@ describe('tx() 以事务提交为准', () => {
 })
 
 describe('openDB() v3 / v4 兼容', () => {
-  it('全新安装建 v3 三张表，不建 groups', async () => {
+  it('全新安装直接建 v4 四张表', async () => {
     const { openDB } = await freshConnection()
     const db = await openDB()
-    expect(db.version).toBe(3)
-    expect([...db.objectStoreNames].sort()).toEqual(['bookmarks', 'folders', 'pending'])
+    expect(db.version).toBe(4)
+    expect([...db.objectStoreNames].sort()).toEqual(['bookmarks', 'folders', 'groups', 'pending'])
   })
 
-  it('已被功能版升到 v4 的库：按 v4 打开，不降级、不丢 groups 表', async () => {
+  it('v3 库升级到 v4：只新增 groups 表，原有数据原样保留', async () => {
+    globalThis.indexedDB = new IDBFactory()
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open('mindtab', 3)
+      req.onupgradeneeded = () => {
+        const b = req.result.createObjectStore('bookmarks', { keyPath: 'id' })
+        b.createIndex('by-url', 'url', { unique: false })
+        b.createIndex('by-folderId', 'folderId', { unique: false })
+        b.createIndex('by-createdAt', 'createdAt', { unique: false })
+        b.createIndex('by-indexStatus', 'indexStatus', { unique: false })
+        b.put({ id: 'b1', url: 'https://a.com', pinnedIn: ['all'], createdAt: 1 })
+        req.result.createObjectStore('pending', { keyPath: 'id' })
+        req.result.createObjectStore('folders', { keyPath: 'id' }).put({ id: 'f1', name: 'A' })
+      }
+      req.onsuccess = () => { req.result.close(); resolve() }
+      req.onerror = () => reject(req.error)
+    })
+    vi.resetModules()
+    const { openDB, tx } = await import('../src/shared/db/connection')
+    const db = await openDB()
+    expect(db.version).toBe(4)
+    expect(db.objectStoreNames.contains('groups')).toBe(true)
+    const b = await tx('bookmarks', 'readonly', (s) => s.get('b1') as IDBRequest<{ pinnedIn: string[] }>)
+    expect(b.pinnedIn).toEqual(['all'])
+    const f = await tx('folders', 'readonly', (s) => s.get('f1') as IDBRequest<{ name: string }>)
+    expect(f.name).toBe('A')
+  })
+
+  it('已是 v4 的库：直接打开，不丢 groups 表', async () => {
     globalThis.indexedDB = new IDBFactory()
     await seedDB(4, ['bookmarks', 'pending', 'folders', 'groups'])
     vi.resetModules()

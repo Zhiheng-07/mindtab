@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { clearAllData } from '@/shared/db'
 import { getPendingIndexBookmarks } from '@/features/bookmarks/db'
 import { describeImportResult, exportBookmarksHtml, runImport } from '@/features/sidebar'
+import { HomeCardControls, type useHomeCardSettings } from '@/features/homeCard'
 import { broadcast, MSG } from '@/shared/messages'
 import {
   get as storageGet,
@@ -22,16 +23,17 @@ import { Button } from '@/shared/ui/button'
 import { Row, Section, Segmented } from './SettingsPrimitives'
 import { AiSettingsSection } from './AiSettingsSection'
 
-const VERSION = '0.2.9'
+const VERSION = '0.3.0'
 
 interface Props {
   open: boolean
   onClose: () => void
   /** 打开时自动滚动到 AI 服务区域并聚焦 API Key 输入框 */
   focusAi?: boolean
+  homeCard: ReturnType<typeof useHomeCardSettings>
 }
 
-export function SettingsModal({ open, onClose, focusAi }: Props) {
+export function SettingsModal({ open, onClose, focusAi, homeCard }: Props) {
   const mode = useThemeStore((s) => s.mode)
   const setMode = useThemeStore((s) => s.setMode)
   const pushToast = useToastStore((s) => s.pushToast)
@@ -221,6 +223,7 @@ export function SettingsModal({ open, onClose, focusAi }: Props) {
             }}>
               {/* ── 通用 ── */}
               <Section title="通用">
+                <Row label="首页卡片" hint="日期倒数或北京时间，默认关闭"><HomeCardControls {...homeCard} /></Row>
                 <Row label="深色模式">
                   <Segmented
                     value={mode}
@@ -245,7 +248,7 @@ export function SettingsModal({ open, onClose, focusAi }: Props) {
               {/* ── 数据 ── */}
               <Section title="数据管理">
                 <Row label="导入书签 HTML">
-                  <Button variant="outline" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleImportClick} disabled={importBusy}>
+                  <Button variant="outline" className="active:scale-[0.96]" onClick={handleImportClick} disabled={importBusy}>
                     {importBusy ? '导入中…' : '选择文件'}
                   </Button>
                   <input
@@ -261,17 +264,17 @@ export function SettingsModal({ open, onClose, focusAi }: Props) {
                   />
                 </Row>
                 <Row label="导出书签 HTML">
-                  <Button variant="outline" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleExport} disabled={exportBusy}>
+                  <Button variant="outline" className="active:scale-[0.96]" onClick={handleExport} disabled={exportBusy}>
                     {exportBusy ? '导出中…' : '导出'}
                   </Button>
                 </Row>
                 <Row label="重新索引待索引项">
-                  <Button variant="outline" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleReindex} disabled={reindexBusy}>
+                  <Button variant="outline" className="active:scale-[0.96]" onClick={handleReindex} disabled={reindexBusy}>
                     {reindexBusy ? '请求中…' : '立即重试'}
                   </Button>
                 </Row>
                 <Row label="清空所有数据" hint="删除全部书签、文件夹、分组与索引">
-                  <Button disabled={importBusy} variant="destructive" size="sm" className="rounded-full active:scale-[0.96]" onClick={handleClearAll}>
+                  <Button disabled={importBusy} variant="destructive" className="active:scale-[0.96]" onClick={handleClearAll}>
                     清空
                   </Button>
                 </Row>
@@ -335,10 +338,10 @@ function Toggle({
           left: value ? 21 : 3,
           width: 16,
           height: 16,
-          background: value ? 'var(--mt-toggle-knob)' : '#ffffff',
+          background: value ? 'var(--mt-toggle-knob)' : 'var(--mt-toggle-knob-off)',
           borderRadius: '50%',
           transition: 'left 150ms ease',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
+          boxShadow: 'var(--mt-knob-shadow)',
         }}
       />
     </button>

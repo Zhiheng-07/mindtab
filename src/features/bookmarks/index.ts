@@ -2,7 +2,7 @@
 
 export { useBookmarkStore, subscribeBookmarkMessages } from './store'
 export type { ContentTypeFilter, SortKey, FolderScope } from './store'
-export { computePinned, computeVisible, countByFolder } from './selectors'
+export { makeScopePredicate, computePinned, computeVisible, countByFolder } from './selectors'
 export { BookmarkGrid } from './components/BookmarkGrid'
 export { PinnedRow } from './components/PinnedRow'
 export { LibraryStatusPanel } from './components/LibraryStatusPanel'

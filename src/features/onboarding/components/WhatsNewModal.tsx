@@ -16,24 +16,24 @@ interface UpdateItem {
 
 const UPDATES: UpdateItem[] = [
   {
-    emoji: '🔄',
-    title: '多个标签页实时同步',
-    desc: '在一个 MindTab 页面里删除、置顶、排序或切换主题，其它已打开的 MindTab 页面会立即更新，不用手动刷新。',
+    emoji: '🗂',
+    title: '自定义分组',
+    desc: '新建分组，把收藏拖进去或右键「加入分组」；一条收藏可以同时在多个分组里，原有文件夹保持不变。',
   },
   {
-    emoji: '🛡',
-    title: '数据更稳',
-    desc: '保存以真正写入完成为准；万一暂时读不到收藏，会提示并可重试，不再显示一片空白。',
+    emoji: '🧭',
+    title: '侧栏与快切',
+    desc: '左侧一栏同时列出分组和原有文件夹，可查找；首页顶部快切常用分组，放不下的收进「更多」。窗口较窄时侧栏自动收起。',
   },
   {
-    emoji: '📥',
-    title: '大批量导入说得更清楚',
-    desc: '一次导入超过 2000 条时，会告诉你还有多少条没导入，再导入一次同一文件即可继续。',
+    emoji: '📅',
+    title: '首页日期卡（可选）',
+    desc: '在设置 → 通用里打开，显示日期倒数或北京时间，默认关闭。',
   },
   {
-    emoji: '🌗',
-    title: '跟随系统深色时的显示修正',
-    desc: '修复「跟随系统」且系统为深色时，卡片悬停等处颜色不对的问题。',
+    emoji: '✨',
+    title: '界面细节',
+    desc: '空收藏页更清爽；未配置 AI 时的提示移到页面底部；待确认收藏改到页头右上角，点开处理。',
   },
 ]
 
@@ -50,9 +50,9 @@ export function WhatsNewModal({ open, onClose }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-center text-lg">
+          <DialogTitle className="text-center">
             MindTab V{CURRENT_VERSION} 更新
           </DialogTitle>
         </DialogHeader>
@@ -60,10 +60,10 @@ export function WhatsNewModal({ open, onClose }: Props) {
         <div className="space-y-4 py-2">
           {UPDATES.map((item) => (
             <div key={item.title} className="flex gap-3">
-              <span className="text-xl shrink-0">{item.emoji}</span>
+              <span className="shrink-0 text-[18px] leading-[21px]">{item.emoji}</span>
               <div>
-                <p className="font-medium text-sm">{item.title}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{item.desc}</p>
+                <p className="text-[14px] font-medium">{item.title}</p>
+                <p className="mt-[2px] text-[12px] text-muted-foreground">{item.desc}</p>
               </div>
             </div>
           ))}

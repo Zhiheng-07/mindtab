@@ -7,7 +7,9 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import type { Bookmark } from '@/shared/db'
 import { IconPlus } from '@/shared/ui/icons'
+import { CARD_GRID_GAP, CARD_MIN_HEIGHT, CARD_RADIUS } from '@/shared/ui/cardMetrics'
 import { BookmarkCard } from './BookmarkCard'
+import { Button } from '@/shared/ui/button'
 
 const PAGE_SIZE = 20
 
@@ -16,9 +18,11 @@ interface Props {
   loading: boolean
   /** 'all' 时是真正的空库；其他值时空态意味着"该分类下无内容" */
   isFiltered: boolean
+  scoped: boolean
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
+  onGroup: (id: string, trigger?: HTMLButtonElement) => void
   onAddUrl: () => void
 }
 
@@ -26,9 +30,11 @@ export function BookmarkGrid({
   items,
   loading,
   isFiltered,
+  scoped,
   onOpen,
   onTogglePin,
   onDelete,
+  onGroup,
   onAddUrl,
 }: Props) {
   const [visible, setVisible] = useState(PAGE_SIZE)
@@ -56,7 +62,7 @@ export function BookmarkGrid({
   }, [items.length])
 
   if (!loading && items.length === 0) {
-    return isFiltered ? <FilteredEmpty /> : <EmptyState onAddUrl={onAddUrl} />
+    return isFiltered || scoped ? <FilteredEmpty scoped={scoped && !isFiltered} /> : <EmptyState onAddUrl={onAddUrl} />
   }
 
   const show = items.slice(0, visible)
@@ -68,10 +74,10 @@ export function BookmarkGrid({
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-            columnGap: 14,
-            rowGap: 14,
+            columnGap: CARD_GRID_GAP,
+            rowGap: CARD_GRID_GAP,
             alignItems: 'start',
-            gridAutoRows: 'minmax(149px, auto)',
+            gridAutoRows: `minmax(${CARD_MIN_HEIGHT}px, auto)`,
           }}
         >
           {show.map((b) => (
@@ -81,6 +87,7 @@ export function BookmarkGrid({
               onOpen={onOpen}
               onTogglePin={onTogglePin}
               onDelete={onDelete}
+              onGroup={onGroup}
             />
           ))}
           <AddCard onClick={onAddUrl} />
@@ -96,14 +103,15 @@ function SortableBookmarkCard({
   onOpen,
   onTogglePin,
   onDelete,
+  onGroup,
 }: {
   item: Bookmark
   onOpen: (item: Bookmark) => void
   onTogglePin: (id: string) => void
   onDelete: (id: string) => void
+  onGroup: (id: string, trigger?: HTMLButtonElement) => void
 }) {
   const {
-    attributes,
     listeners,
     setNodeRef,
     transform,
@@ -117,7 +125,6 @@ function SortableBookmarkCard({
   return (
     <div
       ref={setNodeRef}
-      {...attributes}
       {...listeners}
       style={{
         transform: CSS.Translate.toString(transform),
@@ -132,6 +139,7 @@ function SortableBookmarkCard({
         onOpen={onOpen}
         onTogglePin={onTogglePin}
         onDelete={onDelete}
+        onGroup={onGroup}
       />
     </div>
   )
@@ -143,13 +151,13 @@ function AddCard({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="添加网址"
       style={{
-        minHeight: 149,
+        minHeight: CARD_MIN_HEIGHT,
         height: '100%',
         background: 'var(--mt-glass-bg)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+        backdropFilter: 'var(--mt-glass-blur)',
+        WebkitBackdropFilter: 'var(--mt-glass-blur)',
         border: '1px dashed var(--mt-border)',
-        borderRadius: 22,
+        borderRadius: CARD_RADIUS,
         color: 'var(--mt-text-muted)',
         cursor: 'pointer',
         fontSize: 14,
@@ -174,7 +182,7 @@ function AddCard({ onClick }: { onClick: () => void }) {
   )
 }
 
-function FilteredEmpty() {
+function FilteredEmpty({ scoped }: { scoped: boolean }) {
   return (
     <div
       style={{
@@ -186,16 +194,15 @@ function FilteredEmpty() {
         color: 'var(--mt-text-muted)',
       }}
     >
-      <div style={{ fontSize: 14 }}>该分类下暂无内容</div>
+      <div style={{ fontSize: 14 }}>{scoped ? '当前分组暂无收藏' : '该类型下暂无内容'}</div>
       <div style={{ fontSize: 12, color: 'var(--mt-text-placeholder)' }}>
-        分类来自 AI 索引；新条目会随索引完成自动归类
+        {scoped ? '从「全部」拖入收藏，或使用书签卡片上的分组按钮。' : '内容类型来自 AI 索引。'}
       </div>
     </div>
   )
 }
 
 function EmptyState({ onAddUrl }: { onAddUrl: () => void }) {
-  const [hovered, setHovered] = useState(false)
   return (
     <div
       style={{
@@ -208,31 +215,11 @@ function EmptyState({ onAddUrl }: { onAddUrl: () => void }) {
       }}
     >
       <div style={{ fontSize: 14 }}>暂无收藏</div>
-      <div style={{ fontSize: 12, color: 'var(--mt-text-placeholder)', textAlign: 'center', lineHeight: 1.6 }}>
-        点击 MindTab 扩展图标 或 鼠标右键点击 MindTab<br />
-        即可收藏目标网址
+      <div style={{ fontSize: 12, color: 'var(--mt-text-placeholder)', textAlign: 'center', lineHeight: 1.5 }}>
+        点击 MindTab 扩展图标，或在网页上右键选择 MindTab<br />
+        即可收藏当前网址
       </div>
-      <button
-        onClick={onAddUrl}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        style={{
-          padding: '8px 14px',
-          background: 'var(--mt-accent)',
-          color: 'var(--mt-accent-fg)',
-          border: '1px solid var(--mt-accent)',
-          borderRadius: 'var(--mt-radius-md)',
-          fontSize: 13,
-          cursor: 'pointer',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          opacity: hovered ? 0.82 : 1,
-          transition: 'opacity 150ms ease',
-        }}
-      >
-        <IconPlus size={14} /> 添加网址
-      </button>
+      <Button onClick={onAddUrl}>添加网址</Button>
     </div>
   )
 }

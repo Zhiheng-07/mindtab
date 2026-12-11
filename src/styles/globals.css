@@ -53,8 +53,11 @@
   --mt-surface-active:   rgba(25, 25, 25, 0.06);
 
   --mt-error:            #EF4444;
-  --mt-warning:          #F59E0B;
-  --mt-bg-warning:       rgba(245, 158, 11, 0.08);
+  /* 浅色用 amber-700 保证浅底上的文字对比度；深色仍为 amber-500 */
+  --mt-warning:          #B45309;
+  --mt-bg-warning:       rgba(245, 158, 11, 0.12);
+  --mt-toggle-knob-off:  #ffffff;
+  --mt-knob-shadow:      0 1px 3px rgba(0, 0, 0, 0.15);
   --mt-success:          #16A34A;
 
   /* Phase 8: radius shifted up for glass era */
@@ -121,6 +124,7 @@
 /* ── 深色模式 ── */
 .dark,
 [data-theme="dark"] {
+  --mt-warning:          #F59E0B;
   --mt-bg:               #0d0d0d;
   --mt-bg-secondary:     rgba(255, 255, 255, 0.15);
   --mt-text-strong:      #fafafa;
@@ -165,6 +169,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]):not(.light) {
+    --mt-warning:          #F59E0B;
     /* 与 [data-theme="dark"] 完全一致：跟随系统时不得缺 token 或取不同值 */
     --mt-bg:               #0d0d0d;
     --mt-bg-secondary:     rgba(255, 255, 255, 0.15);
@@ -320,133 +325,6 @@
   .glass-border {
     border: 1px solid var(--mt-glass-border);
   }
-}
-
-/* ── Phase 8: Noise overlay ── */
-.noise-overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.35;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 128px 128px;
-}
-
-/* ── Phase 8: Canvas base + animated mesh ── */
-.bg-canvas {
-  background: #DDD8CF;
-}
-
-.bg-mesh {
-  position: absolute;
-  inset: -15%;
-  width: 130%;
-  height: 130%;
-  background:
-    radial-gradient(circle 50vw at 12% 18%, rgba(148, 138, 118, 0.8), transparent 65%),
-    radial-gradient(circle 42vw at 85% 12%, rgba(118, 135, 168, 0.7), transparent 60%),
-    radial-gradient(circle 38vw at 55% 82%, rgba(165, 148, 122, 0.7), transparent 60%),
-    radial-gradient(circle 35vw at 5% 75%, rgba(122, 140, 172, 0.65), transparent 55%),
-    radial-gradient(circle 30vw at 48% 42%, rgba(140, 132, 115, 0.55), transparent 50%),
-    radial-gradient(circle 20vw at 72% 55%, rgba(155, 142, 120, 0.4), transparent 45%);
-  animation: mesh-shift 40s ease-in-out infinite alternate;
-}
-
-.video-zoom-wrap {
-  transform: scaleX(-1);
-  animation: video-zoom 60s cubic-bezier(0.25, 0.1, 0.25, 1) infinite alternate;
-}
-
-@keyframes video-zoom {
-  0%   { transform: scaleX(-1) scale(1); }
-  100% { transform: scaleX(-1) scale(2.24); }
-}
-
-@keyframes mesh-shift {
-  0%   { transform: translate(0, 0) scale(1) rotate(0deg); }
-  25%  { transform: translate(5vw, -2vh) scale(1.03) rotate(0.8deg); }
-  50%  { transform: translate(-3vw, 4vh) scale(1.06) rotate(-0.5deg); }
-  75%  { transform: translate(4vw, 3vh) scale(1.02) rotate(1.2deg); }
-  100% { transform: translate(-4vw, -3vh) scale(1.04) rotate(-0.8deg); }
-}
-
-/* Dark mode */
-.dark .bg-canvas,
-[data-theme="dark"] .bg-canvas {
-  background: #0F0F0E;
-}
-.dark .bg-mesh,
-[data-theme="dark"] .bg-mesh {
-  background:
-    radial-gradient(circle 50vw at 12% 18%, rgba(50, 42, 28, 0.85), transparent 65%),
-    radial-gradient(circle 42vw at 85% 12%, rgba(20, 32, 58, 0.8), transparent 60%),
-    radial-gradient(circle 38vw at 55% 82%, rgba(52, 44, 28, 0.70), transparent 60%),
-    radial-gradient(circle 35vw at 5% 75%, rgba(22, 35, 58, 0.65), transparent 55%),
-    radial-gradient(circle 30vw at 48% 42%, rgba(38, 34, 25, 0.50), transparent 50%),
-    radial-gradient(circle 20vw at 72% 55%, rgba(28, 38, 62, 0.45), transparent 45%);
-}
-.dark .noise-overlay,
-[data-theme="dark"] .noise-overlay {
-  opacity: 0.2;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not(.light) .bg-canvas {
-    background: #0F0F0E;
-  }
-  :root:not([data-theme="light"]):not(.light) .bg-mesh {
-    background:
-      radial-gradient(circle 50vw at 12% 18%, rgba(50, 42, 28, 0.85), transparent 65%),
-      radial-gradient(circle 42vw at 85% 12%, rgba(20, 32, 58, 0.8), transparent 60%),
-      radial-gradient(circle 38vw at 55% 82%, rgba(52, 44, 28, 0.70), transparent 60%),
-      radial-gradient(circle 35vw at 5% 75%, rgba(22, 35, 58, 0.65), transparent 55%),
-      radial-gradient(circle 30vw at 48% 42%, rgba(38, 34, 25, 0.50), transparent 50%),
-      radial-gradient(circle 20vw at 72% 55%, rgba(28, 38, 62, 0.45), transparent 45%);
-  }
-  :root:not([data-theme="light"]):not(.light) .noise-overlay {
-    opacity: 0.2;
-  }
-}
-
-/* ── Fluid blob animations ── */
-@keyframes blob-drift-1 {
-  0%   { transform: translate(0, 0) scale(1); }
-  33%  { transform: translate(8vw, -6vh) scale(1.12); }
-  66%  { transform: translate(-5vw, 7vh) scale(0.92); }
-  100% { transform: translate(6vw, 3vh) scale(1.06); }
-}
-@keyframes blob-drift-2 {
-  0%   { transform: translate(0, 0) scale(1); }
-  33%  { transform: translate(-7vw, 5vh) scale(1.08); }
-  66%  { transform: translate(4vw, -8vh) scale(0.95); }
-  100% { transform: translate(-3vw, -4vh) scale(1.04); }
-}
-@keyframes blob-drift-3 {
-  0%   { transform: translate(0, 0) scale(1); }
-  33%  { transform: translate(5vw, 7vh) scale(0.94); }
-  66%  { transform: translate(-6vw, -3vh) scale(1.1); }
-  100% { transform: translate(3vw, -6vh) scale(1.02); }
-}
-@keyframes blob-drift-4 {
-  0%   { transform: translate(0, 0) scale(1); }
-  33%  { transform: translate(-4vw, -7vh) scale(1.06); }
-  66%  { transform: translate(7vw, 4vh) scale(0.96); }
-  100% { transform: translate(-5vw, 6vh) scale(1.08); }
-}
-@keyframes blob-morph-1 {
-  0%   { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
-  25%  { border-radius: 70% 30% 50% 50% / 30% 60% 40% 70%; }
-  50%  { border-radius: 50% 60% 30% 70% / 60% 40% 70% 30%; }
-  75%  { border-radius: 30% 70% 60% 40% / 50% 70% 30% 60%; }
-  100% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
-}
-@keyframes blob-morph-2 {
-  0%   { border-radius: 60% 40% 30% 70% / 50% 60% 40% 50%; }
-  25%  { border-radius: 30% 60% 70% 40% / 60% 30% 50% 70%; }
-  50%  { border-radius: 70% 40% 50% 60% / 40% 70% 30% 60%; }
-  75%  { border-radius: 50% 30% 60% 70% / 70% 40% 60% 30%; }
-  100% { border-radius: 60% 40% 30% 70% / 50% 60% 40% 50%; }
 }
 
 /* ── 搜索框七彩扫描描边 ── */

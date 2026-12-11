@@ -31,7 +31,7 @@ export function PinnedDragPreview({ item }: { item: Bookmark }) {
           background: 'var(--mt-glass-bg)',
           backdropFilter: 'var(--mt-glass-blur)',
           WebkitBackdropFilter: 'var(--mt-glass-blur)',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
+          boxShadow: 'var(--mt-shadow-hover)',
         }}
       >
         <Favicon src={item.favicon} domain={item.domain} title={item.title} size={30} rounded />
@@ -67,8 +67,8 @@ export function DragPreview({ item, morphed }: { item: Bookmark; morphed: boolea
         overflow: 'hidden',
         cursor: 'grabbing',
         boxShadow: morphed
-          ? '0 4px 16px rgba(0,0,0,0.2)'
-          : '0 8px 32px rgba(0,0,0,0.12)',
+          ? 'var(--mt-shadow-hover)'
+          : 'var(--mt-search-result-shadow)',
         transition: [
           `width 260ms ${MORPH_EASE}`,
           `height 260ms ${MORPH_EASE}`,

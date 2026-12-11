@@ -2,6 +2,7 @@
 // 设置项、白名单状态、搜索历史、首次安装标记等都用这里的 key。
 
 export const STORAGE_KEYS = {
+  homeCard: 'mt:homeCard',
   darkMode: 'mt:darkMode',
   privacyAgreed: 'mt:privacyAgreed',
   importGuideShown: 'mt:importGuideShown',

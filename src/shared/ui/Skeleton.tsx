@@ -1,5 +1,7 @@
-// 流光骨架：1.5s 循环，#F5F5F5 → #EEEEEE → #F5F5F5
+// 流光骨架：1.5s 循环（颜色走 token）
 // 用法：<Skeleton width="60%" height={14} />
+
+import { CARD_MIN_HEIGHT, CARD_PADDING, CARD_RADIUS } from './cardMetrics'
 
 interface Props {
   width?: number | string
@@ -38,28 +40,27 @@ export function Skeleton({ width = '100%', height = 12, radius = 6 }: Props) {
 }
 
 export function SkeletonCard() {
+  // 与书签卡同尺寸同结构：图标行 24 → 12 → 标题 / 域名 → 16 → 标签行 24
   return (
     <div
       className="glass glass-border"
       style={{
-        borderRadius: 'var(--mt-radius-2xl)',
-        padding: '14px 16px',
+        borderRadius: CARD_RADIUS,
+        padding: CARD_PADDING,
         display: 'flex',
         flexDirection: 'column',
-        gap: 10,
-        minHeight: 130,
+        gap: 12,
+        minHeight: CARD_MIN_HEIGHT,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Skeleton width={20} height={20} radius={6} />
-        <div style={{ flex: 1 }}>
-          <Skeleton width="60%" height={14} />
-        </div>
+      <Skeleton width={24} height={24} radius={8} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <Skeleton width="60%" height={14} />
+        <Skeleton width="40%" height={12} />
       </div>
-      <Skeleton width="40%" height={11} />
-      <div style={{ display: 'flex', gap: 6 }}>
-        <Skeleton width={40} height={18} radius={9999} />
-        <Skeleton width={56} height={18} radius={9999} />
+      <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+        <Skeleton width={48} height={24} radius={8} />
+        <Skeleton width={56} height={24} radius={8} />
       </div>
     </div>
   )

@@ -9,8 +9,9 @@ import {
   STORAGE_KEYS,
 } from '@/shared/storage'
 import { IconClose } from '@/shared/ui/icons'
-import { useImport } from '@/features/sidebar'
+import { describeImportResult, useImport } from '@/features/sidebar'
 import { useToastStore } from '@/features/toast'
+import { Button } from '@/shared/ui/button'
 
 export function ImportGuideCard() {
   const [visible, setVisible] = useState(false)
@@ -34,14 +35,8 @@ export function ImportGuideCard() {
   const handleImportFile = async (file: File) => {
     try {
       const html = await file.text()
-      const { written, reassigned, skipped } = await run(html)
-      if (written > 0) {
-        pushToast('success', `导入：新增 ${written} 条，重新归类 ${reassigned}`, 'import-guide')
-      } else if (skipped > 0) {
-        pushToast('info', `全部跳过：${skipped} 条已存在`, 'import-guide')
-      } else {
-        pushToast('error', '未解析到可导入条目', 'import-no-items')
-      }
+      const msg = describeImportResult(await run(html))
+      pushToast(msg.level, msg.text, 'import-guide')
     } catch (e) {
       pushToast('error', `导入失败：${(e as Error).message}`, 'import-guide-fail')
     } finally {
@@ -63,7 +58,7 @@ export function ImportGuideCard() {
             className="glass glass-border"
             style={{
               borderRadius: 'var(--mt-radius-2xl)',
-              padding: '14px 18px',
+              padding: '16px 12px 16px 20px',
               display: 'flex',
               alignItems: 'center',
               gap: 16,
@@ -75,7 +70,7 @@ export function ImportGuideCard() {
                 把已有书签搬过来
               </div>
               <div style={{ fontSize: 12, color: 'var(--mt-text-muted)' }}>
-                从 Chrome/Edge 导出 HTML（书签管理器 → 导出书签），一键迁移文件夹结构
+                从 Chrome / Edge 导出 HTML（书签管理器 → 导出书签），一键迁移文件夹结构
               </div>
             </div>
             <input
@@ -89,37 +84,10 @@ export function ImportGuideCard() {
                 if (f) void handleImportFile(f)
               }}
             />
-            <button
-              onClick={handleImportClick}
-              style={{
-                padding: '8px 14px',
-                background: 'var(--mt-accent)',
-                color: 'var(--mt-accent-fg)',
-                border: 'none',
-                borderRadius: 'var(--mt-radius-md)',
-                fontSize: 13,
-                cursor: 'pointer',
-              }}
-            >
-              导入书签
-            </button>
-            <button
-              aria-label="关闭引导"
-              onClick={dismiss}
-              style={{
-                width: 28,
-                height: 28,
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--mt-text-muted)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
+            <Button className="shrink-0" onClick={handleImportClick}>导入书签</Button>
+            <Button variant="ghost" size="icon" className="shrink-0 text-[var(--mt-text-muted)]" aria-label="关闭引导" onClick={dismiss}>
               <IconClose size={16} />
-            </button>
+            </Button>
           </div>
         </motion.div>
       )}

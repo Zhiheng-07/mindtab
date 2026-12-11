@@ -1,15 +1,18 @@
 import { useState } from 'react'
+import type { ScopeDrop } from '@/shared/dnd'
 import { useDroppable } from '@dnd-kit/core'
 import { ContextMenu, type ContextMenuItem } from '@/shared/ui/ContextMenu'
 
 interface Props {
   label: string
-  count: number
+  /** 库读取不可用时传「—」 */
+  count: number | string
   active: boolean
   /** 是否可作为拖放目标（"全部"通常不允许） */
   droppable?: boolean
   /** 作为 droppable 目标时的 id（如 'folder:xxx' / 'folder:'） */
   droppableId?: string
+  drop?: ScopeDrop
   /** 是否显示右键菜单（重命名/删除）—— 仅用户自建文件夹显示 */
   withMenu?: boolean
   onClick: () => void
@@ -23,6 +26,7 @@ export function FolderItem({
   active,
   droppable = false,
   droppableId,
+  drop,
   withMenu = false,
   onClick,
   onRename,
@@ -34,16 +38,19 @@ export function FolderItem({
   const { setNodeRef, isOver } = useDroppable({
     id: droppableId ?? `folder-item:${label}`,
     disabled: !droppable,
+    data: drop ? { scopeDrop: drop } : undefined,
   })
 
   const menuItems: ContextMenuItem[] = []
   if (onRename) menuItems.push({ key: 'rename', label: '重命名', onSelect: onRename })
-  if (onDelete) menuItems.push({ key: 'del', label: '删除', danger: true, onSelect: onDelete })
+  if (onDelete) menuItems.push({ key: 'del', label: drop?.kind === 'group' ? '解散分组' : '删除', danger: true, onSelect: onDelete })
 
   return (
     <>
       <button
         ref={setNodeRef}
+        title={label}
+        aria-current={active ? 'true' : undefined}
         onClick={onClick}
         onContextMenu={
           withMenu
@@ -56,9 +63,12 @@ export function FolderItem({
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         style={{
+          minWidth: 0,
           width: '100%',
           textAlign: 'left',
-          padding: '8px 12px',
+          // 规格（docs/DESIGN.md「侧栏条目」）：高 36、圆角 12、内边距 0/12、13px
+          height: 36,
+          padding: '0 12px',
           borderRadius: 'var(--mt-radius-md)',
           border: '1px solid transparent',
           background: active

@@ -54,9 +54,7 @@ export async function confirmPending(
 ): Promise<Bookmark> {
   const db = await openDB()
   return new Promise((resolve, reject) => {
-    const tables = ['pending', 'bookmarks', 'folders']
-    if (groupId && db.objectStoreNames.contains('groups')) tables.push('groups')
-    const t = db.transaction(tables, 'readwrite')
+    const t = db.transaction(['pending', 'bookmarks', 'groups', 'folders'], 'readwrite')
     const pStore = t.objectStore('pending')
     const bStore = t.objectStore('bookmarks')
     const getReq = pStore.get(id)
@@ -84,7 +82,7 @@ export async function confirmPending(
         pStore.delete(id)
         t.oncomplete = () => resolve(bookmark)
       }
-      if (groupId && tables.includes('groups')) {
+      if (groupId) {
         const g = t.objectStore('groups').getKey(groupId)
         g.onsuccess = () => {
           if (g.result) bookmark.groupIds = [groupId]
