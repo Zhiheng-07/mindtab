@@ -30,6 +30,11 @@ const UPDATES: UpdateItem[] = [
     title: '外观设置',
     desc: '深色模式移到新的「外观」分区，和皮肤放在一起。',
   },
+  {
+    emoji: '🧭',
+    title: '首页布局',
+    desc: '新开标签页时侧栏默认收起；设置按钮回到窗口右上角；「内容类型」移到排序旁边。',
+  },
 ]
 
 interface Props {
