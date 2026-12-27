@@ -407,13 +407,13 @@ try {
   assert(Math.abs(pill.centerOffset) < 8, JSON.stringify(pill))
   assert(Math.abs(pill.bottomOffset - 24) < 2)
 
-  // 设置固定在窗口右上角；「内容类型」与排序器同一行
+  // 菜单、设置固定在窗口左右上角；「内容类型」与排序器同一行
   const layout = await page.evaluate(() => {
     const box = (s) => document.querySelector(s).getBoundingClientRect()
     const type = box('button[aria-label="按内容类型筛选"]'), sort = box('[role=radiogroup][aria-label="排序方式"]')
-    return { settingsRight: box('header').right - box('header button[aria-label="设置"]').right, rowOffset: type.top - sort.top, gap: type.left - sort.right }
+    return { menuLeft: box('header button[aria-label="打开侧导栏"]').left - box('header').left, settingsRight: box('header').right - box('header button[aria-label="设置"]').right, rowOffset: type.top - sort.top, gap: type.left - sort.right }
   })
-  assert(Math.abs(layout.settingsRight - 24) < 1 && Math.abs(layout.rowOffset) < 1 && Math.abs(layout.gap - 8) < 1, JSON.stringify(layout))
+  assert(Math.abs(layout.menuLeft - 24) < 1 && Math.abs(layout.settingsRight - 24) < 1 && Math.abs(layout.rowOffset) < 1 && Math.abs(layout.gap - 8) < 1, JSON.stringify(layout))
 
   const screenshot = process.env.MINDTAB_SMOKE_PNG
   if (screenshot) {
