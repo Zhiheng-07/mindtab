@@ -20,7 +20,7 @@ import { broadcast, MSG, type Message } from '@/shared/messages'
 const notifyHomeChanged = () => broadcast({ type: MSG.homeChanged })
 
 export type ContentTypeFilter = 'all' | '文章' | '视频' | '工具' | '文档' | '其他'
-export type SortKey = 'recent' | 'oldest' | 'alpha' | 'manual'
+export type SortKey = 'recent' | 'oldest' | 'alpha'
 /** 'all' = 全部；null = 未分类；string = 文件夹 id */
 export type FolderScope = 'all' | null | string
 

@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  SortableContext,
-  rectSortingStrategy,
-  useSortable,
-} from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { useDraggable } from '@dnd-kit/core'
 import type { Bookmark } from '@/shared/db'
 import { IconPlus } from '@/shared/ui/icons'
 import { CARD_GRID_GAP, CARD_MIN_HEIGHT, CARD_RADIUS } from '@/shared/ui/cardMetrics'
@@ -69,36 +64,34 @@ export function BookmarkGrid({
 
   return (
     <div>
-      <SortableContext items={show.map((b) => b.id)} strategy={rectSortingStrategy}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-            columnGap: CARD_GRID_GAP,
-            rowGap: CARD_GRID_GAP,
-            alignItems: 'start',
-            gridAutoRows: `minmax(${CARD_MIN_HEIGHT}px, auto)`,
-          }}
-        >
-          {show.map((b) => (
-            <SortableBookmarkCard
-              key={b.id}
-              item={b}
-              onOpen={onOpen}
-              onTogglePin={onTogglePin}
-              onDelete={onDelete}
-              onGroup={onGroup}
-            />
-          ))}
-          <AddCard onClick={onAddUrl} />
-        </div>
-      </SortableContext>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+          columnGap: CARD_GRID_GAP,
+          rowGap: CARD_GRID_GAP,
+          alignItems: 'start',
+          gridAutoRows: `minmax(${CARD_MIN_HEIGHT}px, auto)`,
+        }}
+      >
+        {show.map((b) => (
+          <DraggableBookmarkCard
+            key={b.id}
+            item={b}
+            onOpen={onOpen}
+            onTogglePin={onTogglePin}
+            onDelete={onDelete}
+            onGroup={onGroup}
+          />
+        ))}
+        <AddCard onClick={onAddUrl} />
+      </div>
       <div ref={sentinelRef} style={{ height: 1 }} />
     </div>
   )
 }
 
-function SortableBookmarkCard({
+function DraggableBookmarkCard({
   item,
   onOpen,
   onTogglePin,
@@ -111,24 +104,14 @@ function SortableBookmarkCard({
   onDelete: (id: string) => void
   onGroup: (id: string, trigger?: HTMLButtonElement) => void
 }) {
-  const {
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: item.id,
-    transition: { duration: 10, easing: 'linear' },
-  })
+  // 卡片只能拖到分组 / 文件夹，网格内不排序
+  const { listeners, setNodeRef, isDragging } = useDraggable({ id: item.id })
 
   return (
     <div
       ref={setNodeRef}
       {...listeners}
       style={{
-        transform: CSS.Translate.toString(transform),
-        transition: transition ?? undefined,
         opacity: isDragging ? 0 : 1,
         zIndex: isDragging ? 10 : undefined,
         cursor: isDragging ? 'grabbing' : 'grab',

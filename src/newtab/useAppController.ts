@@ -26,7 +26,6 @@ export function useAppController() {
   const togglePinned = useBookmarkStore((s) => s.togglePinned)
   const reorder = useBookmarkStore((s) => s.reorder)
   const moveToFolder = useBookmarkStore((s) => s.moveToFolder)
-  const setSort = useBookmarkStore((s) => s.setSort)
   const touch = useBookmarkStore((s) => s.touch)
   const pushToast = useToastStore((s) => s.pushToast)
 
@@ -56,7 +55,6 @@ export function useAppController() {
   const dnd = useDndHandlers({
     items: bookmarks,
     pinned,
-    grid: visible,
     allowReorder: !groupId,
     onMoveToFolder: move,
     onScopeDrop: (id, target) => {
@@ -65,10 +63,6 @@ export function useAppController() {
       else move(id, target.id)
     },
     onReorderPinned: (ids) => void reorder(ids),
-    onReorderGrid: (ids) => {
-      if (sort !== 'manual') setSort('manual')
-      void reorder(ids)
-    },
   })
 
   const openBookmark = (b: { id: string; url: string }) => {

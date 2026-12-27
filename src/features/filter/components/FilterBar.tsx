@@ -15,7 +15,6 @@ const ALL_TYPES: ContentTypeFilter[] = ['all','文章','视频','工具','文档
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'recent', label: '最近打开' },
-  { value: 'manual', label: '手动' },
   { value: 'oldest', label: '最早收藏' },
   { value: 'alpha', label: '字母' },
 ]
@@ -43,8 +42,8 @@ export function FilterBar({ groupActions }: { groupActions: GroupActions }) {
     <div ref={ref} className={`sticky top-[56px] z-30 -mx-[8px] mb-[16px] flex flex-wrap items-center gap-x-[16px] gap-y-[4px] rounded-[12px] px-[8px] py-[6px] transition-[background-color,box-shadow] duration-200 ${stuck ? 'glass-solid' : ''}`}>
       <GroupQuickBar groupActions={groupActions} />
       <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-[8px] max-[470px]:basis-full">
-        <ContentTypeMenu />
         <Segmented aria-label="排序方式" glass value={sort} options={SORT_OPTIONS} onChange={setSort} />
+        <ContentTypeMenu />
       </div>
     </div>
   )

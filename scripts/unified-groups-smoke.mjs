@@ -247,6 +247,11 @@ try {
   await drag(page, card(page, 'Zebra Alpha'), side('设计参考'))
   await until(async () => (await openDb(page)).bookmarks.find((b) => b.id === 'sample-0').groupIds.length === 1)
   assert.deepEqual(await openDb(page), before)
+  // 「全部」里把卡片拖到另一张卡片上：不改顺序，也没有「手动」排序
+  await drag(page, card(page, 'Zebra Gamma'), card(page, 'Zebra Alpha'))
+  await new Promise((r) => setTimeout(r, 300))
+  assert.deepEqual(await openDb(page), before)
+  assert.deepEqual(await page.$$eval('[role=radiogroup][aria-label="排序方式"] [role=radio]', (els) => els.map((el) => el.textContent)), ['最近打开', '最早收藏', '字母'])
 
   // Exercise actual touch tap and verify it doesn't open the bookmarked URL.
   const touch = await openPage(url, 768)
@@ -406,7 +411,7 @@ try {
   const layout = await page.evaluate(() => {
     const box = (s) => document.querySelector(s).getBoundingClientRect()
     const type = box('button[aria-label="按内容类型筛选"]'), sort = box('[role=radiogroup][aria-label="排序方式"]')
-    return { settingsRight: box('header').right - box('header button[aria-label="设置"]').right, rowOffset: type.top - sort.top, gap: sort.left - type.right }
+    return { settingsRight: box('header').right - box('header button[aria-label="设置"]').right, rowOffset: type.top - sort.top, gap: type.left - sort.right }
   })
   assert(Math.abs(layout.settingsRight - 24) < 1 && Math.abs(layout.rowOffset) < 1 && Math.abs(layout.gap - 8) < 1, JSON.stringify(layout))
 
