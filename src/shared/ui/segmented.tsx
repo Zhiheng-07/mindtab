@@ -1,6 +1,7 @@
 // 分段器：全站唯一实现（排序、深色模式、首页卡片等）。
 // 规格（docs/DESIGN.md「分段器」）：高 32，外框 1px 边框、圆角 8、内边距 3；
 // 滑块玻璃底、圆角 5，切换时滑动；选项 12px，选中 500。
+// glass：外框也加玻璃底与投影（压在壁纸上的排序器，视觉稿「皮肤 v1」可读性优化）。
 
 import { useLayoutEffect, useRef, useState } from 'react'
 
@@ -14,9 +15,11 @@ interface Props<T extends string> {
   options: readonly Option<T>[]
   onChange: (value: T) => void
   'aria-label'?: string
+  /** 直接压在壁纸上时加玻璃底（排序器），弹窗里不需要 */
+  glass?: boolean
 }
 
-export function Segmented<T extends string>({ value, options, onChange, 'aria-label': label }: Props<T>) {
+export function Segmented<T extends string>({ value, options, onChange, 'aria-label': label, glass }: Props<T>) {
   const itemRefs = useRef(new Map<string, HTMLButtonElement>())
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
   const [animate, setAnimate] = useState(false)
@@ -39,7 +42,7 @@ export function Segmented<T extends string>({ value, options, onChange, 'aria-la
     <div
       role="radiogroup"
       aria-label={label}
-      className="relative inline-flex h-[32px] shrink-0 items-center rounded-[8px] border border-[var(--mt-border)] p-[3px]"
+      className={`relative inline-flex h-[32px] shrink-0 items-center rounded-[8px] border border-[var(--mt-border)] p-[3px] ${glass ? 'glass' : ''}`}
     >
       {pill && (
         <span

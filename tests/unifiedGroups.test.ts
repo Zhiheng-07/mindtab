@@ -26,10 +26,10 @@ describe('unified group scopes', () => {
   it('shows one bookmark independently in its legacy ancestors and custom group', () => {
     const item = withMembership(book, 'a', true)
     expect(computePinned([item], 'all', folders)).toEqual([item])
-    expect(computeVisible([item], 'all', 'manual', 'root', folders)).toEqual([item])
-    expect(computeVisible([item], '文章', 'manual', groupScope('a'), folders)).toEqual([item])
-    expect(computeVisible([item], '视频', 'manual', groupScope('a'), folders)).toEqual([])
-    expect(computeVisible([item], 'all', 'manual', groupScope('other'), folders)).toEqual([])
+    expect(computeVisible([item], 'all', 'recent', 'root', folders)).toEqual([item])
+    expect(computeVisible([item], '文章', 'recent', groupScope('a'), folders)).toEqual([item])
+    expect(computeVisible([item], '视频', 'recent', groupScope('a'), folders)).toEqual([])
+    expect(computeVisible([item], 'all', 'recent', groupScope('other'), folders)).toEqual([])
   })
   it('promotes the selection from overflow without adding a fifth visible entry', () => {
     const items = ['1', '2', '3', '4', '5', '6'].map(id => ({ id }))

@@ -4,6 +4,8 @@
 export const STORAGE_KEYS = {
   homeCard: 'mt:homeCard',
   darkMode: 'mt:darkMode',
+  // 皮肤 ID（见 features/wallpaper/lib/skins.ts），缺省为花漫
+  skin: 'mt:skin',
   privacyAgreed: 'mt:privacyAgreed',
   importGuideShown: 'mt:importGuideShown',
   searchHistory: 'mt:searchHistory',

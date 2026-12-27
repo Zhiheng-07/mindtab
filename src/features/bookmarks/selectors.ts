@@ -62,8 +62,7 @@ export function computeVisible(
   const filtered =
     filter === 'all' ? list : list.filter((b) => b.contentType === filter)
   const sorted = [...filtered]
-  if (sort === 'manual') sorted.sort((a, b) => b.order - a.order)
-  else if (sort === 'recent') sorted.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
+  if (sort === 'recent') sorted.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
   else if (sort === 'oldest') sorted.sort((a, b) => a.createdAt - b.createdAt)
   else sorted.sort((a, b) => a.title.localeCompare(b.title, 'zh'))
   return sorted

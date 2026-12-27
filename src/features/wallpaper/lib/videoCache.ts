@@ -86,6 +86,29 @@ async function cacheInBackground(remoteUrl: string): Promise<void> {
   }
 }
 
+/** 只保留当前皮肤用到的视频，其余缓存删除（换皮肤后释放旧视频占用的空间） */
+export async function pruneVideoCache(keep: string[]): Promise<void> {
+  try {
+    const db = await openDB()
+    const keepSet = new Set(keep)
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite')
+      const store = tx.objectStore(STORE_NAME)
+      const req = store.getAllKeys()
+      req.onsuccess = () => {
+        for (const key of req.result) {
+          if (typeof key === 'string' && !keepSet.has(key)) store.delete(key)
+        }
+      }
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => resolve()
+      tx.onabort = () => resolve()
+    })
+  } catch {
+    // 清理失败不影响使用，下次启动再试
+  }
+}
+
 /** 清除所有视频缓存（设置面板可调用） */
 export async function clearVideoCache(): Promise<void> {
   try {

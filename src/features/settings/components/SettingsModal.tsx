@@ -1,4 +1,4 @@
-// 设置模态。分组：通用 / 数据 / 隐私 / 关于
+// 设置模态。分组：外观 / 通用 / AI 服务 / 数据 / 隐私 / 关于
 // 视觉风格沿用 SearchModal 的底部弹出 + 蒙层。
 
 import { useEffect, useRef, useState } from 'react'
@@ -17,13 +17,14 @@ import { useBookmarkStore } from '@/features/bookmarks'
 import { usePendingStore } from '@/features/pending'
 import { useToastStore } from '@/features/toast'
 import { useThemeStore, type ThemeMode } from '@/features/theme'
+import { SkinPicker } from '@/features/wallpaper'
 import { useConfirm } from '@/shared/ui/useConfirm'
 import { IconClose } from '@/shared/ui/icons'
 import { Button } from '@/shared/ui/button'
 import { Row, Section, Segmented } from './SettingsPrimitives'
 import { AiSettingsSection } from './AiSettingsSection'
 
-const VERSION = '0.3.0'
+const VERSION = '0.3.1'
 
 interface Props {
   open: boolean
@@ -221,9 +222,8 @@ export function SettingsModal({ open, onClose, focusAi, homeCard }: Props) {
               flexDirection: 'column',
               gap: 20,
             }}>
-              {/* ── 通用 ── */}
-              <Section title="通用">
-                <Row label="首页卡片" hint="日期倒数或北京时间，默认关闭"><HomeCardControls {...homeCard} /></Row>
+              {/* ── 外观 ── */}
+              <Section title="外观">
                 <Row label="深色模式">
                   <Segmented
                     value={mode}
@@ -235,6 +235,18 @@ export function SettingsModal({ open, onClose, focusAi, homeCard }: Props) {
                     onChange={(v) => setMode(v as ThemeMode)}
                   />
                 </Row>
+                <div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '14px 16px 12px' }}>
+                    <span style={{ fontSize: 14, color: 'var(--mt-text-strong)' }}>皮肤</span>
+                    <span style={{ fontSize: 11, color: 'var(--mt-text-muted)' }}>壁纸随深浅模式自动切换，只下载你选中的那一款</span>
+                  </div>
+                  <SkinPicker />
+                </div>
+              </Section>
+
+              {/* ── 通用 ── */}
+              <Section title="通用">
+                <Row label="首页卡片" hint="日期倒数或北京时间，默认关闭"><HomeCardControls {...homeCard} /></Row>
                 <Row label="帮助改善产品体验" hint="匿名上报使用统计，可随时关闭">
                   <Toggle value={improve} onChange={handleImproveToggle} />
                 </Row>

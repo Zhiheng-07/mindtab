@@ -23,16 +23,12 @@ interface DndHandlersInput {
   items: Bookmark[]
   /** 置顶行有序列表（判断是否在置顶行内排序）*/
   pinned: Bookmark[]
-  /** 网格有序列表（判断是否在网格内排序）*/
-  grid: Bookmark[]
   /** 拖到文件夹：folderId 为 null 表示未分类 */
   onMoveToFolder: (id: string, folderId: string | null) => void
   onScopeDrop: (bookmarkId: string, target: ScopeDrop) => void
   allowReorder: boolean
   /** 置顶行内排序：传入新顺序的 id 列表 */
   onReorderPinned: (ids: string[]) => void
-  /** 网格内排序：传入新顺序的 id 列表（调用方负责切到 manual 排序）*/
-  onReorderGrid: (ids: string[]) => void
 }
 
 interface DndHandlers {
@@ -48,12 +44,10 @@ interface DndHandlers {
 export function useDndHandlers({
   items,
   pinned,
-  grid,
   onMoveToFolder,
   onScopeDrop,
   allowReorder,
   onReorderPinned,
-  onReorderGrid,
 }: DndHandlersInput): DndHandlers {
   const [activeItem, setActiveItem] = useState<Bookmark | null>(null)
   const [overFolder, setOverFolder] = useState(false)
@@ -111,21 +105,6 @@ export function useDndHandlers({
         reordered.splice(newIdx, 0, moved)
         onReorderPinned(reordered.map((b) => b.id))
       }
-      return
-    }
-
-    // 网格内排序
-    const gridIds = grid.map((b) => b.id)
-    if (gridIds.includes(activeId) && gridIds.includes(overId)) {
-      const oldIdx = grid.findIndex((b) => b.id === activeId)
-      const newIdx = grid.findIndex((b) => b.id === overId)
-      if (oldIdx !== -1 && newIdx !== -1) {
-        const reordered = [...grid]
-        const [moved] = reordered.splice(oldIdx, 1)
-        reordered.splice(newIdx, 0, moved)
-        onReorderGrid(reordered.map((b) => b.id))
-      }
-      return
     }
   }
 

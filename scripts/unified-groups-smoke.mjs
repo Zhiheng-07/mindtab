@@ -103,6 +103,13 @@ async function openPage(url, width = 1440) {
   return page
 }
 
+// 侧栏默认收起：需要操作侧栏的页面每次加载后先打开
+async function openSidebar(page) {
+  assert.equal(await page.$('aside[aria-label="分组侧栏"]'), null, '新开页面侧栏应默认收起')
+  await page.locator('button[aria-label="打开侧导栏"]').click()
+  await page.waitForSelector('aside[aria-label="分组侧栏"]')
+}
+
 async function createNamed(page, label) {
   await page.locator('input[aria-label="分组名称"]').fill(label)
   await tap(page, '[role=dialog] button', '创建')
@@ -142,6 +149,7 @@ try {
     await heading(page, '全部收藏')
     assert.equal(await page.$('[data-quick-scope]'), null)
     assert.equal(await page.$('button[aria-label="设置日期卡片"]'), null)
+    await openSidebar(page)
     await byText(page, 'aside button', '导入书签 HTML').wait()
   }
   const initial = await openDb(page, true, seed)
@@ -171,8 +179,10 @@ try {
     await heading(page, '全部收藏')
   }
 
+  await openSidebar(page)
   const peer = await openPage(url)
   await heading(peer, '全部收藏')
+  await openSidebar(peer)
   await page.bringToFront()
   inspectedPage = page
   const quick = (title) => byText(page, 'nav[aria-label="快速切换分组"] button', title)
@@ -237,6 +247,11 @@ try {
   await drag(page, card(page, 'Zebra Alpha'), side('设计参考'))
   await until(async () => (await openDb(page)).bookmarks.find((b) => b.id === 'sample-0').groupIds.length === 1)
   assert.deepEqual(await openDb(page), before)
+  // 「全部」里把卡片拖到另一张卡片上：不改顺序，也没有「手动」排序
+  await drag(page, card(page, 'Zebra Gamma'), card(page, 'Zebra Alpha'))
+  await new Promise((r) => setTimeout(r, 300))
+  assert.deepEqual(await openDb(page), before)
+  assert.deepEqual(await page.$$eval('[role=radiogroup][aria-label="排序方式"] [role=radio]', (els) => els.map((el) => el.textContent)), ['最近打开', '最早收藏', '字母'])
 
   // Exercise actual touch tap and verify it doesn't open the bookmarked URL.
   const touch = await openPage(url, 768)
@@ -392,6 +407,14 @@ try {
   assert(Math.abs(pill.centerOffset) < 8, JSON.stringify(pill))
   assert(Math.abs(pill.bottomOffset - 24) < 2)
 
+  // 菜单、设置固定在窗口左右上角；「内容类型」与排序器同一行
+  const layout = await page.evaluate(() => {
+    const box = (s) => document.querySelector(s).getBoundingClientRect()
+    const type = box('button[aria-label="按内容类型筛选"]'), sort = box('[role=radiogroup][aria-label="排序方式"]')
+    return { menuLeft: box('header button[aria-label="打开侧导栏"]').left - box('header').left, settingsRight: box('header').right - box('header button[aria-label="设置"]').right, rowOffset: type.top - sort.top, gap: type.left - sort.right }
+  })
+  assert(Math.abs(layout.menuLeft - 24) < 1 && Math.abs(layout.settingsRight - 24) < 1 && Math.abs(layout.rowOffset) < 1 && Math.abs(layout.gap - 8) < 1, JSON.stringify(layout))
+
   const screenshot = process.env.MINDTAB_SMOKE_PNG
   if (screenshot) {
     await page.locator('main button[aria-label="关闭提示"]').click()
@@ -408,6 +431,7 @@ try {
   await openDb(page, true, { groups: moreGroups })
   await page.reload()
   await page.waitForSelector('button[aria-label="添加分组"]:disabled')
+  await openSidebar(page)
   const gammaGroup = 'article button[aria-label="管理分组：Zebra Gamma"]'
   await page.$eval(gammaGroup, (button) => button.focus())
   await page.keyboard.press('Enter')

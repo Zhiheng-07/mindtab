@@ -13,7 +13,7 @@ import {
   type ContentTypeFilter,
 } from '@/features/bookmarks'
 import type { GroupActions } from '@/features/groups'
-import { FilterBar, ContentTypeMenu } from '@/features/filter'
+import { FilterBar } from '@/features/filter'
 import { ImportGuideCard } from '@/features/onboarding'
 import { AiSetupBanner, AI_BANNER_RESERVE } from './AiSetupBanner'
 
@@ -87,10 +87,9 @@ export function AppMain({
           <ImportGuideCard />
           <div className="mb-4 flex min-w-0 items-center justify-between gap-2 pt-4">
             <div className="flex min-w-0 items-baseline gap-2">
-              <h1 tabIndex={-1} data-group-focus-fallback className="truncate text-[18px] font-semibold" title={scopeLabel}>{scopeLabel}</h1>
+              <h1 tabIndex={-1} data-group-focus-fallback className="text-halo truncate text-[18px] font-semibold" title={scopeLabel}>{scopeLabel}</h1>
               <span className="shrink-0 text-[11px] text-muted-foreground">{scopeCount} 项</span>
             </div>
-            {!isEmpty && <ContentTypeMenu />}
           </div>
           {!isEmpty && (
             <>

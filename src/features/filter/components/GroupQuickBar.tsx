@@ -86,7 +86,7 @@ export function GroupQuickBar({ groupActions }: { groupActions: GroupActions }) 
 
 // 规格（docs/DESIGN.md「筛选栏」）：Tab 13px、间距 24，选中 500 + 2px 下划线；更多 / 添加为高 32 的描边按钮
 const quickClass = (selected: boolean) => cn(
-  'h-[34px] min-w-0 max-w-[96px] shrink-0 truncate border-b-2 border-transparent text-[13px] text-muted-foreground hover:text-foreground',
+  'text-halo h-[34px] min-w-0 max-w-[96px] shrink-0 truncate border-b-2 border-transparent text-[13px] text-muted-foreground hover:text-foreground',
   selected && 'border-b-foreground font-medium text-foreground',
 )
 

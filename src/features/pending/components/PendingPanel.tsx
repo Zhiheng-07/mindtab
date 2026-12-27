@@ -13,7 +13,7 @@ const MAX_PENDING = 10
 
 /**
  * 页头里的「待确认」入口：有待确认项时显示按钮，点开在下方展开面板。
- * 不再常驻浮在内容区右上角（会压住页头标题行的「内容类型」和卡片）。
+ * 不再常驻浮在内容区右上角（会压住卡片）。
  */
 export function PendingPanel() {
   const [open, setOpen] = useState(false)
