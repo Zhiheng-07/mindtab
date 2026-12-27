@@ -1,7 +1,7 @@
 // 皮肤清单：每款一对深色 / 浅色视频，随深浅模式自动切换。
 // 封面（poster）随包打包在 public/skins/，视频加载完成前垫底；缩略图供设置里的皮肤选择使用。
-// 视频来源：motionsites（用户为会员），转存自有地址：花漫深色在 COS（线上旧版本仍在引用），
-// 其余在官网 mindtab.cn/videos/skins/（EdgeOne Pages，允许跨域，扩展无需新增域名权限）。
+// 视频来源：motionsites（用户为会员），全部转存官网
+// mindtab.cn/videos/skins/（EdgeOne Pages，允许跨域，扩展无需新增域名权限）。
 // 植物浮岛、夜空与晚霞原片是镜头推进，已做正放 + 倒放拼接，循环无跳变。
 
 export interface SkinVariant {
@@ -38,7 +38,7 @@ export const SKINS: Skin[] = [
     hint: '默认',
     thumb: '/skins/flora-thumb.jpg',
     dark: {
-      url: 'https://mindtab-assets-1316694721.cos.ap-shanghai.myqcloud.com/videos/pingpong.mp4',
+      url: `${SITE}/flora-dark.mp4`,
       poster: '/skins/flora-dark.jpg',
       fit: 'contain',
       transform: 'translateY(15%)',

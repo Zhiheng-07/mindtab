@@ -4,7 +4,7 @@
  *
  * 用法：npm run build && node scripts/skin-smoke.mjs
  * 截图：screenshots/smoke/skin-*.png
- * 需要能访问视频地址（官网 mindtab.cn / 自有 COS）；其余外网请求一律拦截。
+ * 需要能访问视频地址（官网 mindtab.cn）；其余外网请求一律拦截。
  */
 import puppeteer from 'puppeteer'
 import assert from 'node:assert/strict'
@@ -19,7 +19,7 @@ const dist = join(root, 'bundle')
 const shots = resolve(here, '../screenshots/smoke')
 await mkdir(shots, { recursive: true })
 const version = JSON.parse(await readFile(resolve(here, '../package.json'), 'utf8')).version
-const VIDEO_HOSTS = ['mindtab.cn', 'mindtab-assets-1316694721.cos.ap-shanghai.myqcloud.com']
+const VIDEO_HOSTS = ['mindtab.cn']
 const SKINS = ['flora', 'floating', 'starry', 'halo']
 
 const stamp = 1760000000000
