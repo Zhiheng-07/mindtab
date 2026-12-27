@@ -25,7 +25,8 @@ export function AppHeader({ sidebarOpen, homeCard, onOpenSidebar, onOpenSettings
 
   return (
     <header className={`sticky top-0 z-40 h-[56px] transition-[background-color,box-shadow] duration-200 ${scrolled ? 'glass-solid' : ''}`}>
-      <div className="mx-auto flex h-full max-w-[1008px] items-center justify-between px-[20px]">
+      {/* 左侧与内容区左缘对齐；右侧（待确认、设置）固定在窗口右上角 */}
+      <div className="flex h-full items-center justify-between gap-[8px] pl-[max(20px,calc((100%-1008px)/2+20px))] pr-[20px] min-[1100px]:pr-[24px]">
         <div className="flex min-w-0 items-center gap-2">
           {!sidebarOpen && (
             <Button variant="outline" size="icon" aria-label="打开侧导栏" onClick={onOpenSidebar}>

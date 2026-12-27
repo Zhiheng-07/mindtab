@@ -1,1 +1,1 @@
-export { ContentTypeMenu, FilterBar } from './components/FilterBar'
+export { FilterBar } from './components/FilterBar'
